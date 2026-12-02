@@ -661,3 +661,23 @@
 - [模块加载器与模块签名](11-build/02-module-loader.md)
 - [livepatch 与 kexec/kdump](11-build/03-livepatch-kexec.md)
 - [Rust for Linux](12-rust/01-rust-for-linux.md)
+
+# 19. glibc 原理分析
+
+- [19.1 总览：glibc 与内核的边界](02-core/glibc/00-overview.md)
+- [19.2 malloc 与 ptmalloc2：用户态堆管理](02-core/glibc/01-malloc.md)
+- [19.3 stdio：FILE 流、缓冲与文件描述符](02-core/glibc/02-stdio.md)
+- [19.4 printf / scanf：格式化 I/O 的内部逻辑](02-core/glibc/03-printf-scanf.md)
+- [19.5 动态链接器 ld.so：加载、重定位与符号解析](02-core/glibc/04-dynamic-linker.md)
+- [19.6 pthread：线程创建、栈、TLS 与生命周期](02-core/glibc/05-threads.md)
+- [19.7 futex 与 pthread 同步原语](02-core/glibc/06-futex-sync.md)
+- [19.8 pthread 条件变量：等待序列、分组信号与唤醒](02-core/glibc/06a-condvar.md)
+- [19.9 信号封装：sigaction、信号帧与 EINTR](02-core/glibc/07-signals.md)
+- [19.10 NSS 与名字解析：从 getpwnam 到 getaddrinfo](02-core/glibc/08-nss-resolver.md)
+- [19.11 locale 与 iconv：字符分类、排序与字符集转换](02-core/glibc/09-locale-iconv.md)
+- [19.12 启动、退出与时间：__libc_start_main、atexit 与 vDSO](02-core/glibc/10-startup-exit-time.md)
+- [19.13 系统调用封装：errno、取消点与 ABI 兼容](02-core/glibc/11-syscall-errno-cancel.md)
+- [19.14 字符串与内存函数：向量化实现与 CPU 分派](02-core/glibc/12-string-memory.md)
+- [19.15 非局部跳转：setjmp/longjmp 与信号掩码](02-core/glibc/13-setjmp.md)
+- [19.16 libm 与浮点环境：错误报告、舍入与精度](02-core/glibc/14-libm-fenv.md)
+- [19.17 正则、glob 与 fnmatch：模式匹配引擎](02-core/glibc/15-regex-glob.md)
