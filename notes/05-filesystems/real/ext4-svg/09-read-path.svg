@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1200 780" font-family="'Noto Sans CJK SC','Noto Sans CJK TC','Source Han Sans SC','Microsoft YaHei',sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#475569"/>
+    </marker>
+    <marker id="arrowGreen" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#16a34a"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="780" fill="#ffffff"/>
+  <text x="600" y="36" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a">读路径：页缓存预读与 O_DIRECT 的分叉</text>
+  <text x="600" y="60" text-anchor="middle" font-size="12" fill="#64748b">两者最终都调用 ext4_map_blocks()；区别在于是否经过页缓存与 readahead</text>
+
+  <!-- 左：buffered -->
+  <rect x="50" y="82" width="520" height="620" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="70" y="108" font-size="15" font-weight="bold" fill="#0f172a">A. 缓冲读（默认）</text>
+
+  <rect x="110" y="124" width="400" height="38" rx="6" fill="#eff6ff" stroke="#60a5fa"/>
+  <text x="310" y="148" text-anchor="middle" font-size="12" fill="#1e40af">read(2) → vfs_read() → ext4_file_read_iter()</text>
+
+  <line x1="310" y1="162" x2="310" y2="176" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="110" y="178" width="400" height="38" rx="6" fill="#eff6ff" stroke="#60a5fa"/>
+  <text x="310" y="202" text-anchor="middle" font-size="12" fill="#1e40af">generic_file_read_iter → filemap_read()</text>
+
+  <line x1="310" y1="216" x2="310" y2="230" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <polygon points="310,232 450,266 310,300 170,266" fill="#fff7ed" stroke="#fb923c"/>
+  <text x="310" y="262" text-anchor="middle" font-size="11" font-weight="bold" fill="#9a3412">页缓存命中？</text>
+  <text x="310" y="279" text-anchor="middle" font-size="9" fill="#c2410c">folio uptodate</text>
+
+  <line x1="450" y1="266" x2="520" y2="266" stroke="#16a34a" stroke-width="1.6" marker-end="url(#arrowGreen)"/>
+  <text x="478" y="258" font-size="9" fill="#16a34a">是</text>
+  <rect x="420" y="286" width="130" height="34" rx="5" fill="#f0fdf4" stroke="#4ade80"/>
+  <text x="485" y="308" text-anchor="middle" font-size="10" fill="#166534">copy 到用户</text>
+
+  <line x1="310" y1="300" x2="310" y2="318" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="320" y="314" font-size="9" fill="#475569">否</text>
+
+  <rect x="110" y="320" width="400" height="50" rx="6" fill="#f5f3ff" stroke="#a78bfa"/>
+  <text x="310" y="340" text-anchor="middle" font-size="12" font-weight="bold" fill="#5b21b6">ext4_read_folio() / ext4_readahead()</text>
+  <text x="310" y="358" text-anchor="middle" font-size="10" fill="#6d28d9">readahead 批量提交 REQ_RAHEAD；支持大 folio</text>
+
+  <line x1="310" y1="370" x2="310" y2="384" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="110" y="386" width="400" height="50" rx="6" fill="#f5f3ff" stroke="#a78bfa"/>
+  <text x="310" y="406" text-anchor="middle" font-size="12" font-weight="bold" fill="#5b21b6">ext4_mpage_readpages()</text>
+  <text x="310" y="424" text-anchor="middle" font-size="10" fill="#6d28d9">对 folio 内每个块调用 ext4_map_blocks(flags=0)</text>
+
+  <line x1="310" y1="436" x2="310" y2="450" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="110" y="452" width="400" height="50" rx="6" fill="#fef2f2" stroke="#f87171"/>
+  <text x="310" y="472" text-anchor="middle" font-size="12" font-weight="bold" fill="#991b1b">ext4_map_blocks()：先查 extent status tree</text>
+  <text x="310" y="490" text-anchor="middle" font-size="10" fill="#b91c1c">未命中则持 i_data_sem 读锁查 extent 树；结果缓存回 ES</text>
+
+  <line x1="310" y1="502" x2="310" y2="516" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="110" y="518" width="400" height="58" rx="6" fill="#fefce8" stroke="#facc15"/>
+  <text x="310" y="538" text-anchor="middle" font-size="12" font-weight="bold" fill="#854d0e">mpage 组装 bio</text>
+  <text x="310" y="556" text-anchor="middle" font-size="10" fill="#a16207">物理连续则合并；空洞零填充；跨 extent 时拆成多个 bio</text>
+  <text x="310" y="570" text-anchor="middle" font-size="9" fill="#a16207">整页都在 i_size 之外时直接 folio_zero_segment</text>
+
+  <line x1="310" y1="576" x2="310" y2="600" stroke="#16a34a" stroke-width="1.6" marker-end="url(#arrowGreen)"/>
+
+  <rect x="230" y="600" width="330" height="46" rx="6" fill="#f0fdf4" stroke="#4ade80"/>
+  <text x="395" y="620" text-anchor="middle" font-size="11" fill="#166534">bio_alloc / bio_add_folio → submit_bio()</text>
+  <text x="395" y="637" text-anchor="middle" font-size="9" fill="#15803d">I/O 完成 → folio_end_read() → uptodate → 拷贝给用户</text>
+
+  <!-- 右：DIO -->
+  <rect x="620" y="82" width="530" height="620" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="640" y="108" font-size="15" font-weight="bold" fill="#0f172a">B. O_DIRECT 读</text>
+
+  <rect x="680" y="124" width="410" height="38" rx="6" fill="#eff6ff" stroke="#60a5fa"/>
+  <text x="885" y="148" text-anchor="middle" font-size="12" fill="#1e40af">read(2) + O_DIRECT → ext4_file_read_iter</text>
+
+  <line x1="885" y1="162" x2="885" y2="176" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="680" y="178" width="410" height="38" rx="6" fill="#eff6ff" stroke="#60a5fa"/>
+  <text x="885" y="202" text-anchor="middle" font-size="12" fill="#1e40af">ext4_dio_read_iter → iomap_dio_rw()</text>
+
+  <line x1="885" y1="216" x2="885" y2="230" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="680" y="232" width="410" height="50" rx="6" fill="#f5f3ff" stroke="#a78bfa"/>
+  <text x="885" y="252" text-anchor="middle" font-size="12" font-weight="bold" fill="#5b21b6">ext4_iomap_begin()</text>
+  <text x="885" y="270" text-anchor="middle" font-size="10" fill="#6d28d9">把文件偏移/长度转换为逻辑块范围；不经过页缓存</text>
+
+  <line x1="885" y1="282" x2="885" y2="296" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="680" y="298" width="410" height="50" rx="6" fill="#fef2f2" stroke="#f87171"/>
+  <text x="885" y="318" text-anchor="middle" font-size="12" font-weight="bold" fill="#991b1b">ext4_map_blocks(flags=0)</text>
+  <text x="885" y="336" text-anchor="middle" font-size="10" fill="#b91c1c">extent status tree → extent 树；不做延迟分配</text>
+
+  <line x1="885" y1="348" x2="885" y2="362" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="680" y="364" width="410" height="50" rx="6" fill="#fefce8" stroke="#facc15"/>
+  <text x="885" y="384" text-anchor="middle" font-size="12" font-weight="bold" fill="#854d0e">iomap → bio（直接指向块设备）</text>
+  <text x="885" y="402" text-anchor="middle" font-size="10" fill="#a16207">要求偏移与长度块对齐；未对齐部分回退缓冲 I/O</text>
+
+  <line x1="885" y1="414" x2="885" y2="428" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="680" y="430" width="410" height="50" rx="6" fill="#f0fdf4" stroke="#4ade80"/>
+  <text x="885" y="450" text-anchor="middle" font-size="12" font-weight="bold" fill="#166534">DMA 完成 → dio 完成回调</text>
+  <text x="885" y="468" text-anchor="middle" font-size="10" fill="#15803d">数据直接进入用户缓冲区，不污染 page cache</text>
+
+  <rect x="680" y="510" width="410" height="160" rx="8" fill="#fffbeb" stroke="#fcd34d"/>
+  <text x="696" y="534" font-size="12" font-weight="bold" fill="#92400e">DIO 的边界条件</text>
+  <text x="696" y="556" font-size="10" fill="#78350f">• 与 buffered 写并发：需要 invalidate / 等待回写，避免读到旧页缓存。</text>
+  <text x="696" y="576" font-size="10" fill="#78350f">• dioread_nolock：extent 文件可无 i_rwsem 读，依赖 unwritten extent。</text>
+  <text x="696" y="596" font-size="10" fill="#78350f">• 文件空洞：DIO 读需要显式清零，不能暴露旧块数据。</text>
+  <text x="696" y="616" font-size="10" fill="#78350f">• 扩展写：先 orphan_add，完成后清理 orphan 并更新 i_disksize。</text>
+  <text x="696" y="636" font-size="10" fill="#78350f">• DAX：走 iomap 的 DAX 分支，直接映射持久内存。</text>
+  <text x="696" y="656" font-size="10" fill="#64748b">相关源码：fs/ext4/file.c、fs/ext4/inode.c、fs/ext4/readpage.c</text>
+
+  <text x="50" y="736" font-size="11" fill="#475569">共同点：读路径不修改文件系统元数据（除 atime），因此不需要日志事务；只有 extent 树查询与 ES 缓存更新，读锁 i_data_sem 即可。</text>
+  <text x="50" y="758" font-size="10" fill="#64748b">读放大控制：ext4_mpage_readpages 会合并物理连续的块；readahead 窗口由内核预读算法与 s_inode_readahead_blks 共同决定。</text>
+</svg>

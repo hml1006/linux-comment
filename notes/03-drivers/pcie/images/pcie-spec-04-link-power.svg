@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1200 820" font-family="'Noto Sans CJK SC','Source Han Sans SC','Microsoft YaHei',sans-serif">
+  <defs>
+    <marker id="a-gray" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
+    </marker>
+    <marker id="a-green" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="820" fill="#ffffff"/>
+  <text x="600" y="36" text-anchor="middle" font-size="23" font-weight="bold" fill="#0f172a">链路训练、ASPM 与 PCI 电源状态</text>
+  <text x="600" y="62" text-anchor="middle" font-size="12.5" fill="#64748b">LTSSM 负责链路建立/恢复；ASPM 与 D-State 负责运行/待机功耗</text>
+
+  <!-- LTSSM -->
+  <rect x="30" y="92" width="560" height="500" rx="14" fill="#eff6ff" stroke="#93c5fd"/>
+  <rect x="30" y="92" width="560" height="42" rx="12" fill="#2563eb"/>
+  <text x="310" y="119" text-anchor="middle" font-size="16" font-weight="bold" fill="#ffffff">LTSSM：物理层链路训练状态机</text>
+
+  <rect x="150" y="150" width="320" height="42" rx="7" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="310" y="176" text-anchor="middle" font-size="11.8" font-weight="bold" fill="#1e3a8a">Detect：检测对端是否存在</text>
+  <line x1="310" y1="192" x2="310" y2="212" stroke="#2563eb" stroke-width="2" marker-end="url(#a-gray)"/>
+
+  <rect x="150" y="214" width="320" height="42" rx="7" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="310" y="240" text-anchor="middle" font-size="11.8" font-weight="bold" fill="#1e3a8a">Polling：位/符号对齐</text>
+  <line x1="310" y1="256" x2="310" y2="276" stroke="#2563eb" stroke-width="2" marker-end="url(#a-gray)"/>
+
+  <rect x="150" y="278" width="320" height="42" rx="7" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="310" y="304" text-anchor="middle" font-size="11.8" font-weight="bold" fill="#1e3a8a">Configuration：Lane 宽度/反转/极性</text>
+  <line x1="310" y1="320" x2="310" y2="340" stroke="#2563eb" stroke-width="2" marker-end="url(#a-gray)"/>
+
+  <rect x="150" y="342" width="320" height="48" rx="7" fill="#dcfce7" stroke="#4ade80"/>
+  <text x="310" y="366" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#166534">L0：正常工作</text>
+  <text x="310" y="383" text-anchor="middle" font-size="10.3" fill="#15803d">TLP / DLLP 收发</text>
+
+  <rect x="40" y="342" width="92" height="48" rx="7" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="86" y="364" text-anchor="middle" font-size="10.3" font-weight="bold" fill="#92400e">Recovery</text>
+  <text x="86" y="380" text-anchor="middle" font-size="9.5" fill="#b45309">重训练</text>
+  <line x1="150" y1="366" x2="132" y2="366" stroke="#d97706" stroke-width="1.8" marker-end="url(#a-gray)"/>
+  <line x1="132" y1="342" x2="150" y2="342" stroke="#d97706" stroke-width="1.8" marker-end="url(#a-gray)"/>
+
+  <rect x="40" y="450" width="92" height="44" rx="7" fill="#ede9fe" stroke="#a78bfa"/>
+  <text x="86" y="470" text-anchor="middle" font-size="10.3" font-weight="bold" fill="#5b21b6">L1</text>
+  <text x="86" y="486" text-anchor="middle" font-size="9.5" fill="#6d28d9">低功耗</text>
+  <line x1="86" y1="450" x2="86" y2="390" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#a-gray)"/>
+
+  <rect x="40" y="520" width="92" height="44" rx="7" fill="#ede9fe" stroke="#a78bfa"/>
+  <text x="86" y="540" text-anchor="middle" font-size="10.3" font-weight="bold" fill="#5b21b6">L2</text>
+  <text x="86" y="556" text-anchor="middle" font-size="9.5" fill="#6d28d9">更深低功耗</text>
+  <line x1="86" y1="520" x2="86" y2="494" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#a-gray)"/>
+
+  <rect x="150" y="450" width="320" height="110" rx="9" fill="#ffffff" stroke="#93c5fd" stroke-dasharray="4 3"/>
+  <text x="164" y="474" font-size="11" font-weight="bold" fill="#1e40af">Linux 的参与点</text>
+  <text x="164" y="495" font-size="10.2" fill="#1e3a8a">· pcie_retrain_link() 触发 Recovery</text>
+  <text x="164" y="513" font-size="10.2" fill="#1e3a8a">· pcie_wait_for_link() 等 Link Active</text>
+  <text x="164" y="531" font-size="10.2" fill="#1e3a8a">· pcie_set_target_speed() 改速率</text>
+  <text x="164" y="549" font-size="10.2" fill="#1e3a8a">· 其余由硬件 LTSSM 完成</text>
+
+  <!-- D states -->
+  <rect x="620" y="92" width="550" height="250" rx="14" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <rect x="620" y="92" width="550" height="42" rx="12" fill="#7c3aed"/>
+  <text x="895" y="119" text-anchor="middle" font-size="16" font-weight="bold" fill="#ffffff">D-State：设备电源状态</text>
+
+  <rect x="660" y="145" width="150" height="38" rx="7" fill="#dcfce7" stroke="#4ade80"/>
+  <text x="735" y="169" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#166534">D0</text>
+  <text x="826" y="169" font-size="10.2" fill="#475569">全功能</text>
+
+  <rect x="660" y="195" width="150" height="38" rx="7" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="735" y="219" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1e3a8a">D1 / D2</text>
+  <text x="826" y="219" font-size="10.2" fill="#475569">可选低功耗</text>
+  <line x1="735" y1="183" x2="735" y2="191" stroke="#475569" stroke-width="1.8" marker-end="url(#a-gray)"/>
+
+  <rect x="660" y="245" width="150" height="38" rx="7" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="735" y="269" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#92400e">D3hot</text>
+  <text x="826" y="269" font-size="10.2" fill="#475569">配置空间仍可访问</text>
+  <line x1="735" y1="233" x2="735" y2="241" stroke="#475569" stroke-width="1.8" marker-end="url(#a-gray)"/>
+
+  <rect x="660" y="295" width="150" height="38" rx="7" fill="#fee2e2" stroke="#f87171"/>
+  <text x="735" y="319" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#991b1b">D3cold</text>
+  <text x="826" y="319" font-size="10.2" fill="#475569">断电，需 PME/平台唤醒</text>
+  <line x1="735" y1="283" x2="735" y2="291" stroke="#475569" stroke-width="1.8" marker-end="url(#a-gray)"/>
+
+  <!-- ASPM -->
+  <rect x="620" y="360" width="550" height="232" rx="14" fill="#ecfdf5" stroke="#6ee7b7"/>
+  <rect x="620" y="360" width="550" height="42" rx="12" fill="#059669"/>
+  <text x="895" y="387" text-anchor="middle" font-size="16" font-weight="bold" fill="#ffffff">ASPM：运行态链路低功耗</text>
+
+  <rect x="660" y="424" width="120" height="40" rx="7" fill="#dcfce7" stroke="#4ade80"/>
+  <text x="720" y="449" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#166534">L0</text>
+  <rect x="830" y="424" width="120" height="40" rx="7" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="890" y="449" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#1e3a8a">L0s</text>
+  <rect x="1000" y="424" width="120" height="40" rx="7" fill="#ede9fe" stroke="#a78bfa"/>
+  <text x="1060" y="449" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#5b21b6">L1</text>
+  <line x1="780" y1="444" x2="826" y2="444" stroke="#059669" stroke-width="1.8" marker-end="url(#a-gray)"/>
+  <line x1="950" y1="444" x2="996" y2="444" stroke="#059669" stroke-width="1.8" marker-end="url(#a-gray)"/>
+
+  <rect x="660" y="490" width="460" height="40" rx="7" fill="#ffffff" stroke="#6ee7b7"/>
+  <text x="890" y="515" text-anchor="middle" font-size="10.8" fill="#065f46">L1.1 / L1.2（L1 Substates）：进一步关闭电路，依赖 LTR / CLKREQ#</text>
+
+  <text x="660" y="552" font-size="10.3" fill="#047857">Linux：pcie_aspm_init_link_state() / pci_enable_link_state() / pci_disable_link_state()</text>
+  <text x="660" y="571" font-size="10.3" fill="#047857">参数：pcie_aspm=off|force；pcie_aspm.policy=performance|powersave|powersupersave</text>
+
+  <!-- speed table -->
+  <rect x="30" y="620" width="1140" height="170" rx="14" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="52" y="648" font-size="13" font-weight="bold" fill="#0f172a">代际与速率（Linux 枚举）</text>
+  <rect x="52" y="662" width="1096" height="28" rx="4" fill="#f1f5f9"/>
+  <text x="66" y="681" font-size="10.5" font-weight="bold" fill="#334155">代际</text>
+  <text x="176" y="681" font-size="10.5" font-weight="bold" fill="#334155">原始速率</text>
+  <text x="326" y="681" font-size="10.5" font-weight="bold" fill="#334155">编码</text>
+  <text x="516" y="681" font-size="10.5" font-weight="bold" fill="#334155">Linux 枚举</text>
+  <text x="756" y="681" font-size="10.5" font-weight="bold" fill="#334155">备注</text>
+  <text x="66" y="706" font-size="10.3" fill="#475569">Gen1</text><text x="176" y="706" font-size="10.3" fill="#475569">2.5 GT/s</text><text x="326" y="706" font-size="10.3" fill="#475569">8b/10b</text><text x="516" y="706" font-size="10.3" fill="#475569">PCIE_SPEED_2_5GT</text><text x="756" y="706" font-size="10.3" fill="#475569">每 Lane 约 250 MB/s</text>
+  <text x="66" y="728" font-size="10.3" fill="#475569">Gen2</text><text x="176" y="728" font-size="10.3" fill="#475569">5.0 GT/s</text><text x="326" y="728" font-size="10.3" fill="#475569">8b/10b</text><text x="516" y="728" font-size="10.3" fill="#475569">PCIE_SPEED_5_0GT</text><text x="756" y="728" font-size="10.3" fill="#475569">每 Lane 约 500 MB/s</text>
+  <text x="66" y="750" font-size="10.3" fill="#475569">Gen3</text><text x="176" y="750" font-size="10.3" fill="#475569">8.0 GT/s</text><text x="326" y="750" font-size="10.3" fill="#475569">128b/130b</text><text x="516" y="750" font-size="10.3" fill="#475569">PCIE_SPEED_8_0GT</text><text x="756" y="750" font-size="10.3" fill="#475569">Equalization</text>
+  <text x="66" y="772" font-size="10.3" fill="#475569">Gen4/5/6</text><text x="176" y="772" font-size="10.3" fill="#475569">16/32/64 GT/s</text><text x="326" y="772" font-size="10.3" fill="#475569">128b/130b / PAM4+FLIT</text><text x="516" y="772" font-size="10.3" fill="#475569">PCIE_SPEED_16/32/64_0GT</text><text x="756" y="772" font-size="10.3" fill="#475569">L0p、FEC、FLIT</text>
+</svg>

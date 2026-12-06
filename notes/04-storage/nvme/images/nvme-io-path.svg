@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1420" height="840" viewBox="0 0 1420 840" font-family="'Noto Sans SC','Microsoft YaHei','PingFang SC',Arial,sans-serif">
+  <defs>
+    <marker id="a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#455a64"/>
+    </marker>
+    <marker id="ab" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1565c0"/>
+    </marker>
+    <marker id="ar" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c62828"/>
+    </marker>
+    <style>
+      .lane   { fill:#ffffff; stroke:#cfd8dc; stroke-width:1.4; }
+      .lblbox { fill:#eceff1; stroke:#90a4ae; stroke-width:1.4; }
+      .b1     { fill:#e3f2fd; stroke:#1565c0; stroke-width:1.6; }
+      .b2     { fill:#e8f5e9; stroke:#2e7d32; stroke-width:1.6; }
+      .b3     { fill:#fff3e0; stroke:#ef6c00; stroke-width:1.6; }
+      .b4     { fill:#f3e5f5; stroke:#6a1b9a; stroke-width:1.6; }
+      .b5     { fill:#ffebee; stroke:#c62828; stroke-width:1.6; }
+      .t      { font-size:14px; font-weight:700; fill:#263238; }
+      .s      { font-size:12px; fill:#263238; }
+      .xs     { font-size:10.5px; fill:#546e7a; }
+      .line   { stroke:#455a64; stroke-width:1.7; fill:none; }
+      .blue   { stroke:#1565c0; stroke-width:1.7; fill:none; }
+      .red    { stroke:#c62828; stroke-width:1.7; fill:none; }
+      .num    { font-size:11px; font-weight:700; fill:#ffffff; }
+    </style>
+  </defs>
+
+  <text x="710" y="32" text-anchor="middle" class="t" font-size="22">NVMe I/O 提交与完成路径</text>
+
+  <!-- lanes -->
+  <rect x="30" y="62" width="1360" height="120" rx="10" class="lane"/>
+  <rect x="30" y="62" width="190" height="120" rx="10" class="lblbox"/>
+  <text x="125" y="112" text-anchor="middle" class="t">blk-mq</text>
+  <text x="125" y="136" text-anchor="middle" class="xs">request / hctx / tag</text>
+
+  <rect x="30" y="194" width="1360" height="130" rx="10" class="lane"/>
+  <rect x="30" y="194" width="190" height="130" rx="10" class="lblbox"/>
+  <text x="125" y="244" text-anchor="middle" class="t">nvme_queue_rq</text>
+  <text x="125" y="268" text-anchor="middle" class="xs">nvme_prep_rq</text>
+
+  <rect x="30" y="336" width="1360" height="120" rx="10" class="lane"/>
+  <rect x="30" y="336" width="190" height="120" rx="10" class="lblbox"/>
+  <text x="125" y="382" text-anchor="middle" class="t">nvme-pci transport</text>
+  <text x="125" y="406" text-anchor="middle" class="xs">SQ / Doorbell</text>
+
+  <rect x="30" y="468" width="1360" height="130" rx="10" class="lane"/>
+  <rect x="30" y="468" width="190" height="130" rx="10" class="lblbox"/>
+  <text x="125" y="516" text-anchor="middle" class="t">NVMe Controller</text>
+  <text x="125" y="540" text-anchor="middle" class="xs">队列引擎 / 介质</text>
+
+  <rect x="30" y="610" width="1360" height="140" rx="10" class="lane"/>
+  <rect x="30" y="610" width="190" height="140" rx="10" class="lblbox"/>
+  <text x="125" y="662" text-anchor="middle" class="t">完成路径</text>
+  <text x="125" y="686" text-anchor="middle" class="xs">IRQ / poll / batch</text>
+
+  <!-- row 1 -->
+  <rect x="260" y="86" width="280" height="72" rx="9" class="b1"/>
+  <text x="400" y="112" text-anchor="middle" class="s">submit_bio → blk_mq</text>
+  <text x="400" y="136" text-anchor="middle" class="xs">分配 request / tag / hctx</text>
+  <circle cx="258" cy="86" r="12" fill="#1565c0"/><text x="258" y="90" text-anchor="middle" class="num">1</text>
+
+  <rect x="600" y="86" width="300" height="72" rx="9" class="b1"/>
+  <text x="750" y="112" text-anchor="middle" class="s">queue_rq(hctx, bd)</text>
+  <text x="750" y="136" text-anchor="middle" class="xs">hctx-&gt;driver_data = nvme_queue</text>
+  <circle cx="598" cy="86" r="12" fill="#1565c0"/><text x="598" y="90" text-anchor="middle" class="num">2</text>
+
+  <path d="M540 122 L596 122" class="line" marker-end="url(#a)"/>
+
+  <!-- row 2 -->
+  <rect x="260" y="218" width="230" height="82" rx="9" class="b2"/>
+  <text x="375" y="244" text-anchor="middle" class="s">nvme_check_ready</text>
+  <text x="375" y="266" text-anchor="middle" class="xs">非 LIVE → fail/requeue</text>
+
+  <rect x="520" y="218" width="230" height="82" rx="9" class="b2"/>
+  <text x="635" y="244" text-anchor="middle" class="s">nvme_setup_cmd</text>
+  <text x="635" y="266" text-anchor="middle" class="xs">READ/WRITE/FLUSH/DSM/Zone</text>
+
+  <rect x="780" y="218" width="270" height="82" rx="9" class="b2"/>
+  <text x="915" y="244" text-anchor="middle" class="s">nvme_map_data / metadata</text>
+  <text x="915" y="266" text-anchor="middle" class="xs">PRP / SGL + PI DMA 映射</text>
+
+  <rect x="1080" y="218" width="260" height="82" rx="9" class="b2"/>
+  <text x="1210" y="244" text-anchor="middle" class="s">nvme_start_request</text>
+  <text x="1210" y="266" text-anchor="middle" class="xs">启动超时计时</text>
+
+  <path d="M490 259 L516 259" class="line" marker-end="url(#a)"/>
+  <path d="M750 259 L776 259" class="line" marker-end="url(#a)"/>
+  <path d="M1050 259 L1076 259" class="line" marker-end="url(#a)"/>
+
+  <path d="M750 158 L750 214" class="line" marker-end="url(#a)"/>
+  <circle cx="750" cy="186" r="12" fill="#2e7d32"/><text x="750" y="190" text-anchor="middle" class="num">3</text>
+
+  <!-- row 3 -->
+  <rect x="260" y="360" width="300" height="72" rx="9" class="b3"/>
+  <text x="410" y="386" text-anchor="middle" class="s">nvme_sq_copy_cmd</text>
+  <text x="410" y="408" text-anchor="middle" class="xs">64B SQE 写入 SQ[sq_tail]</text>
+
+  <rect x="590" y="360" width="340" height="72" rx="9" class="b3"/>
+  <text x="760" y="386" text-anchor="middle" class="s">nvme_write_sq_db</text>
+  <text x="760" y="408" text-anchor="middle" class="xs">writel(sq_tail, q_db)</text>
+
+  <rect x="960" y="360" width="380" height="72" rx="9" class="b3"/>
+  <text x="1150" y="386" text-anchor="middle" class="s">可选：Shadow Doorbell</text>
+  <text x="1150" y="408" text-anchor="middle" class="xs">写影子 DB → 读 event index → 必要时 MMIO</text>
+
+  <path d="M560 396 L586 396" class="line" marker-end="url(#a)"/>
+  <path d="M930 396 L956 396" class="line" marker-end="url(#a)"/>
+  <path d="M1210 300 L1210 322 L410 322 L410 356" class="red" marker-end="url(#ar)"/>
+  <circle cx="410" cy="330" r="12" fill="#ef6c00"/><text x="410" y="334" text-anchor="middle" class="num">4</text>
+
+  <!-- row 4 -->
+  <rect x="260" y="492" width="300" height="80" rx="9" class="b4"/>
+  <text x="410" y="518" text-anchor="middle" class="s">DMA 读取 SQ 条目</text>
+  <text x="410" y="540" text-anchor="middle" class="xs">控制器按 SQ head 消费</text>
+
+  <rect x="590" y="492" width="300" height="80" rx="9" class="b4"/>
+  <text x="740" y="518" text-anchor="middle" class="s">执行命令</text>
+  <text x="740" y="540" text-anchor="middle" class="xs">读写介质 / DMA 数据</text>
+
+  <rect x="920" y="492" width="420" height="80" rx="9" class="b4"/>
+  <text x="1130" y="518" text-anchor="middle" class="s">写 CQE 到 CQ，并发出 MSI-X</text>
+  <text x="1130" y="540" text-anchor="middle" class="xs">CQE：result / sq_head / cid / status</text>
+
+  <path d="M560 532 L586 532" class="line" marker-end="url(#a)"/>
+  <path d="M890 532 L916 532" class="line" marker-end="url(#a)"/>
+  <path d="M410 432 L410 488" class="line" marker-end="url(#a)"/>
+  <circle cx="410" cy="460" r="12" fill="#6a1b9a"/><text x="410" y="464" text-anchor="middle" class="num">5</text>
+
+  <!-- row 5 -->
+  <rect x="260" y="634" width="260" height="86" rx="9" class="b5"/>
+  <text x="390" y="660" text-anchor="middle" class="s">nvme_irq / nvme_poll</text>
+  <text x="390" y="682" text-anchor="middle" class="xs">轮询队列由 io_uring 触发</text>
+
+  <rect x="550" y="634" width="280" height="86" rx="9" class="b5"/>
+  <text x="690" y="660" text-anchor="middle" class="s">nvme_poll_cq</text>
+  <text x="690" y="682" text-anchor="middle" class="xs">phase 校验 + dma_rmb</text>
+
+  <rect x="860" y="634" width="290" height="86" rx="9" class="b5"/>
+  <text x="1005" y="660" text-anchor="middle" class="s">nvme_handle_cqe</text>
+  <text x="1005" y="682" text-anchor="middle" class="xs">CID → request；AEN 特判</text>
+
+  <rect x="1180" y="634" width="180" height="86" rx="9" class="b5"/>
+  <text x="1270" y="660" text-anchor="middle" class="s">complete_rq</text>
+  <text x="1270" y="682" text-anchor="middle" class="xs">unmap + batch</text>
+
+  <path d="M520 677 L546 677" class="line" marker-end="url(#a)"/>
+  <path d="M830 677 L856 677" class="line" marker-end="url(#a)"/>
+  <path d="M1150 677 L1176 677" class="line" marker-end="url(#a)"/>
+  <path d="M410 572 L410 630" class="red" marker-end="url(#ar)"/>
+  <circle cx="410" cy="602" r="12" fill="#c62828"/><text x="410" y="606" text-anchor="middle" class="num">6</text>
+
+  <path d="M690 634 L690 602" class="line" marker-end="url(#a)"/>
+  <text x="705" y="620" class="xs">CQ head doorbell</text>
+
+  <!-- notes -->
+  <rect x="30" y="790" width="1360" height="38" rx="9" fill="#fafafa" stroke="#cfd8dc" stroke-width="1.4"/>
+  <text x="50" y="814" class="s">提交路径：1 blk-mq → 2 queue_rq → 3 check/setup/map → 4 SQ 拷贝/门铃 → 5 控制器执行并写 CQE。完成路径：6 中断/轮询 → poll_cq → handle_cqe → complete_rq → CQ head doorbell。</text>
+</svg>

@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1200 600" font-family="'Noto Sans CJK SC','Source Han Sans SC','Microsoft YaHei',sans-serif">
+  <rect width="1200" height="600" fill="#ffffff"/>
+  <text x="600" y="36" text-anchor="middle" font-size="23" font-weight="bold" fill="#0f172a">PCIe 代际演进与关键特性</text>
+  <text x="600" y="62" text-anchor="middle" font-size="12.5" fill="#64748b">从 2.5 GT/s 到 64/128 GT/s：编码、FLIT、FEC 与安全特性持续演进</text>
+
+  <line x1="60" y1="290" x2="1140" y2="290" stroke="#94a3b8" stroke-width="4"/>
+  <line x1="60" y1="290" x2="1140" y2="290" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="6 6"/>
+
+  <!-- Gen1 -->
+  <circle cx="110" cy="290" r="14" fill="#2563eb" stroke="#ffffff" stroke-width="3"/>
+  <rect x="40" y="150" width="140" height="100" rx="9" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="110" y="175" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e3a8a">PCIe 1.x</text>
+  <text x="110" y="198" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#2563eb">2.5 GT/s</text>
+  <text x="110" y="219" text-anchor="middle" font-size="10.3" fill="#475569">8b/10b</text>
+  <text x="110" y="238" text-anchor="middle" font-size="10" fill="#64748b">每 Lane 约 250 MB/s</text>
+
+  <!-- Gen2 -->
+  <circle cx="300" cy="290" r="14" fill="#0891b2" stroke="#ffffff" stroke-width="3"/>
+  <rect x="230" y="310" width="140" height="100" rx="9" fill="#ecfeff" stroke="#67e8f9"/>
+  <text x="300" y="335" text-anchor="middle" font-size="13" font-weight="bold" fill="#155e75">PCIe 2.x</text>
+  <text x="300" y="358" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#0891b2">5.0 GT/s</text>
+  <text x="300" y="379" text-anchor="middle" font-size="10.3" fill="#475569">8b/10b</text>
+  <text x="300" y="398" text-anchor="middle" font-size="10" fill="#64748b">每 Lane 约 500 MB/s</text>
+
+  <!-- Gen3 -->
+  <circle cx="490" cy="290" r="14" fill="#059669" stroke="#ffffff" stroke-width="3"/>
+  <rect x="420" y="150" width="140" height="100" rx="9" fill="#ecfdf5" stroke="#6ee7b7"/>
+  <text x="490" y="175" text-anchor="middle" font-size="13" font-weight="bold" fill="#065f46">PCIe 3.0</text>
+  <text x="490" y="198" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#059669">8.0 GT/s</text>
+  <text x="490" y="219" text-anchor="middle" font-size="10.3" fill="#475569">128b/130b</text>
+  <text x="490" y="238" text-anchor="middle" font-size="10" fill="#64748b">Equalization；约 985 MB/s</text>
+
+  <!-- Gen4 -->
+  <circle cx="680" cy="290" r="14" fill="#d97706" stroke="#ffffff" stroke-width="3"/>
+  <rect x="610" y="310" width="140" height="100" rx="9" fill="#fffbeb" stroke="#fcd34d"/>
+  <text x="680" y="335" text-anchor="middle" font-size="13" font-weight="bold" fill="#92400e">PCIe 4.0</text>
+  <text x="680" y="358" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#d97706">16.0 GT/s</text>
+  <text x="680" y="379" text-anchor="middle" font-size="10.3" fill="#475569">128b/130b</text>
+  <text x="680" y="398" text-anchor="middle" font-size="10" fill="#64748b">约 1.97 GB/s</text>
+
+  <!-- Gen5 -->
+  <circle cx="870" cy="290" r="14" fill="#dc2626" stroke="#ffffff" stroke-width="3"/>
+  <rect x="800" y="150" width="140" height="100" rx="9" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="870" y="175" text-anchor="middle" font-size="13" font-weight="bold" fill="#991b1b">PCIe 5.0</text>
+  <text x="870" y="198" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#dc2626">32.0 GT/s</text>
+  <text x="870" y="219" text-anchor="middle" font-size="10.3" fill="#475569">128b/130b</text>
+  <text x="870" y="238" text-anchor="middle" font-size="10" fill="#64748b">约 3.94 GB/s；CXL 基础</text>
+
+  <!-- Gen6 -->
+  <circle cx="1060" cy="290" r="14" fill="#7c3aed" stroke="#ffffff" stroke-width="3"/>
+  <rect x="990" y="310" width="140" height="100" rx="9" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <text x="1060" y="335" text-anchor="middle" font-size="13" font-weight="bold" fill="#5b21b6">PCIe 6.0</text>
+  <text x="1060" y="358" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#7c3aed">64.0 GT/s</text>
+  <text x="1060" y="379" text-anchor="middle" font-size="10.3" fill="#475569">PAM4 + FLIT + FEC</text>
+  <text x="1060" y="398" text-anchor="middle" font-size="10" fill="#64748b">L0p；约 8 GB/s 级</text>
+
+  <!-- feature cards -->
+  <rect x="40" y="452" width="260" height="110" rx="10" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="170" y="478" text-anchor="middle" font-size="12" font-weight="bold" fill="#92400e">PCIe 6.0：FLIT 模式</text>
+  <text x="54" y="502" font-size="10.2" fill="#78350f">· 固定大小 FLIT 替代 TLP 级流控</text>
+  <text x="54" y="522" font-size="10.2" fill="#78350f">· PAM4：每符号 2 bit</text>
+  <text x="54" y="542" font-size="10.2" fill="#78350f">· 轻量级 FEC + CRC、L0p</text>
+
+  <rect x="320" y="452" width="260" height="110" rx="10" fill="#ede9fe" stroke="#a78bfa"/>
+  <text x="450" y="478" text-anchor="middle" font-size="12" font-weight="bold" fill="#5b21b6">安全与可管理性</text>
+  <text x="334" y="502" font-size="10.2" fill="#4c1d95">· IDE：链路级加密</text>
+  <text x="334" y="522" font-size="10.2" fill="#4c1d95">· DOE/SPDM：设备管理协议</text>
+  <text x="334" y="542" font-size="10.2" fill="#4c1d95">· PTM：精确时间同步</text>
+
+  <rect x="600" y="452" width="260" height="110" rx="10" fill="#dcfce7" stroke="#4ade80"/>
+  <text x="730" y="478" text-anchor="middle" font-size="12" font-weight="bold" fill="#166534">Linux 支持</text>
+  <text x="614" y="502" font-size="10.2" fill="#14532d">· PCIE_SPEED_64_0GT</text>
+  <text x="614" y="522" font-size="10.2" fill="#14532d">· pci_ide_init() / pci_doe_init()</text>
+  <text x="614" y="542" font-size="10.2" fill="#14532d">· pci_ptm_init() / pci_tph_init()</text>
+
+  <rect x="880" y="452" width="280" height="110" rx="10" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="1020" y="478" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e3a8a">PCIe 7.0 与 CXL</text>
+  <text x="894" y="502" font-size="10.2" fill="#1e3a8a">· PCIe 7.0：128 GT/s（新规范）</text>
+  <text x="894" y="522" font-size="10.2" fill="#1e3a8a">· CXL 复用 PCIe 物理层</text>
+  <text x="894" y="542" font-size="10.2" fill="#1e3a8a">· AER/DPC/热插拔机制继续适用</text>
+</svg>

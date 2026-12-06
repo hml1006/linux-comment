@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1200 860" font-family="'Noto Sans CJK SC','Source Han Sans SC','Microsoft YaHei',sans-serif">
+  <defs>
+    <marker id="a-gray" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="860" fill="#ffffff"/>
+  <text x="600" y="36" text-anchor="middle" font-size="23" font-weight="bold" fill="#0f172a">MSI / MSI-X 使能流程（ARM64 + GICv3 ITS）</text>
+  <text x="600" y="62" text-anchor="middle" font-size="12.5" fill="#64748b">从驱动申请向量，到描述符、LPI、消息写入和硬件使能的完整主干</text>
+
+  <!-- layer labels -->
+  <rect x="40" y="118" width="170" height="44" rx="22" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="125" y="145" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e40af">驱动</text>
+
+  <rect x="40" y="218" width="170" height="44" rx="22" fill="#ede9fe" stroke="#a78bfa"/>
+  <text x="125" y="245" text-anchor="middle" font-size="12" font-weight="bold" fill="#5b21b6">PCI/MSI 核心</text>
+
+  <rect x="40" y="318" width="170" height="44" rx="22" fill="#ede9fe" stroke="#a78bfa"/>
+  <text x="125" y="345" text-anchor="middle" font-size="12" font-weight="bold" fill="#5b21b6">PCI/MSI 核心</text>
+
+  <rect x="40" y="418" width="170" height="44" rx="22" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="125" y="445" text-anchor="middle" font-size="12" font-weight="bold" fill="#92400e">MSI 核心</text>
+
+  <rect x="40" y="518" width="170" height="44" rx="22" fill="#ffedd5" stroke="#fb923c"/>
+  <text x="125" y="545" text-anchor="middle" font-size="12" font-weight="bold" fill="#9a3412">ITS / GIC</text>
+
+  <rect x="40" y="618" width="170" height="44" rx="22" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="125" y="645" text-anchor="middle" font-size="12" font-weight="bold" fill="#92400e">MSI 核心</text>
+
+  <rect x="40" y="718" width="170" height="44" rx="22" fill="#dcfce7" stroke="#4ade80"/>
+  <text x="125" y="745" text-anchor="middle" font-size="12" font-weight="bold" fill="#166534">PCI/MSI + 驱动</text>
+
+  <!-- step boxes -->
+  <rect x="250" y="110" width="520" height="60" rx="9" fill="#eff6ff" stroke="#60a5fa"/>
+  <text x="268" y="135" font-size="12.5" font-weight="bold" fill="#1e3a8a">① pci_alloc_irq_vectors_affinity(min, max, flags)</text>
+  <text x="268" y="156" font-size="10.5" fill="#2563eb">按 MSI-X → MSI → INTx 顺序尝试；PCI_IRQ_AFFINITY 生成亲和性</text>
+
+  <rect x="250" y="210" width="520" height="60" rx="9" fill="#f5f3ff" stroke="#a78bfa"/>
+  <text x="268" y="235" font-size="12.5" font-weight="bold" fill="#5b21b6">② __pci_enable_msix_range() / __pci_enable_msi_range()</text>
+  <text x="268" y="256" font-size="10.5" fill="#6d28d9">检查 D0、已使能模式、硬件向量数、父域 MSI 能力</text>
+
+  <rect x="250" y="310" width="520" height="60" rx="9" fill="#f5f3ff" stroke="#a78bfa"/>
+  <text x="268" y="335" font-size="12.5" font-weight="bold" fill="#5b21b6">③ 创建设备域 + 插入 msi_desc</text>
+  <text x="268" y="356" font-size="10.5" fill="#6d28d9">MSI-X：N 个描述符 + msix_map_region() 映射 BAR 表</text>
+
+  <rect x="250" y="410" width="520" height="60" rx="9" fill="#fef3c7" stroke="#fbbf24"/>
+  <text x="268" y="435" font-size="12.5" font-weight="bold" fill="#92400e">④ msi_domain_alloc_irqs_all_locked()</text>
+  <text x="268" y="456" font-size="10.5" fill="#b45309">__msi_domain_alloc_irqs() → __irq_domain_alloc_irqs()</text>
+
+  <rect x="250" y="510" width="520" height="60" rx="9" fill="#ffedd5" stroke="#fb923c"/>
+  <text x="268" y="535" font-size="12.5" font-weight="bold" fill="#9a3412">⑤ its_irq_domain_alloc()：分配 LPI</text>
+  <text x="268" y="556" font-size="10.5" fill="#c2410c">连续 LPI + GIC LPI domain 的 virq；设置 ITS irq_chip</text>
+
+  <rect x="250" y="610" width="520" height="60" rx="9" fill="#fef3c7" stroke="#fbbf24"/>
+  <text x="268" y="635" font-size="12.5" font-weight="bold" fill="#92400e">⑥ 提前激活：msi_domain_activate()</text>
+  <text x="268" y="656" font-size="10.5" fill="#b45309">its_irq_compose_msi_msg() → __pci_write_msi_msg()</text>
+
+  <rect x="250" y="710" width="520" height="60" rx="9" fill="#ecfdf5" stroke="#34d399"/>
+  <text x="268" y="735" font-size="12.5" font-weight="bold" fill="#065f46">⑦ 使能硬件 + 驱动注册 handler</text>
+  <text x="268" y="756" font-size="10.5" fill="#047857">MSI Enable / 清 MASKALL；pci_irq_vector() + request_irq()</text>
+
+  <!-- arrows -->
+  <line x1="510" y1="170" x2="510" y2="206" stroke="#475569" stroke-width="2" marker-end="url(#a-gray)"/>
+  <line x1="510" y1="270" x2="510" y2="306" stroke="#475569" stroke-width="2" marker-end="url(#a-gray)"/>
+  <line x1="510" y1="370" x2="510" y2="406" stroke="#475569" stroke-width="2" marker-end="url(#a-gray)"/>
+  <line x1="510" y1="470" x2="510" y2="506" stroke="#475569" stroke-width="2" marker-end="url(#a-gray)"/>
+  <line x1="510" y1="570" x2="510" y2="606" stroke="#475569" stroke-width="2" marker-end="url(#a-gray)"/>
+  <line x1="510" y1="670" x2="510" y2="706" stroke="#475569" stroke-width="2" marker-end="url(#a-gray)"/>
+
+  <!-- right notes -->
+  <rect x="800" y="110" width="360" height="60" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="814" y="132" font-size="10.8" font-weight="bold" fill="#475569">drivers/pci/msi/api.c:252</text>
+  <text x="814" y="151" font-size="10.2" fill="#64748b">flags：PCI_IRQ_MSIX / MSI / INTX / AFFINITY</text>
+
+  <rect x="800" y="210" width="360" height="60" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="814" y="232" font-size="10.8" font-weight="bold" fill="#475569">drivers/pci/msi/msi.c:801 / 422</text>
+  <text x="814" y="251" font-size="10.2" fill="#64748b">失败时在 MSI-X → MSI → INTx 之间回退</text>
+
+  <rect x="800" y="310" width="360" height="60" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="814" y="332" font-size="10.8" font-weight="bold" fill="#475569">msi.c:294 / 632；msix_map_region:572</text>
+  <text x="814" y="351" font-size="10.2" fill="#64748b">MSI-X 表在 BAR；映射失败返回 -ENOMEM</text>
+
+  <rect x="800" y="410" width="360" height="60" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="814" y="432" font-size="10.8" font-weight="bold" fill="#475569">kernel/irq/msi.c:1465 / 1292</text>
+  <text x="814" y="451" font-size="10.2" fill="#64748b">遍历 xarray 中未关联的描述符逐个分配</text>
+
+  <rect x="800" y="510" width="360" height="60" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="814" y="532" font-size="10.8" font-weight="bold" fill="#475569">irq-gic-v3-its.c:3682</text>
+  <text x="814" y="551" font-size="10.2" fill="#64748b">its_alloc_device_irq() 从 LPI bitmap 取连续区间</text>
+
+  <rect x="800" y="610" width="360" height="60" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="814" y="632" font-size="10.8" font-weight="bold" fill="#475569">kernel/irq/msi.c:681；msi.c:248</text>
+  <text x="814" y="651" font-size="10.2" fill="#64748b">先写消息再使能设备，避免锁存随机消息</text>
+
+  <rect x="800" y="710" width="360" height="60" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="814" y="732" font-size="10.8" font-weight="bold" fill="#475569">msi.c:377 / 766；api.c:311</text>
+  <text x="814" y="751" font-size="10.2" fill="#64748b">MSI：Enable=1；MSI-X：清 MASKALL</text>
+
+  <rect x="250" y="802" width="910" height="34" rx="8" fill="#0f172a"/>
+  <text x="705" y="824" text-anchor="middle" font-size="11" fill="#e2e8f0">MSI 与 MSI-X 共用这条主干；差异集中在 ③（描述符数量/表映射）和 ⑦（Enable / MASKALL）</text>
+</svg>

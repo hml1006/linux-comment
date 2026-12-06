@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="'Noto Sans SC','Microsoft YaHei','PingFang SC',Arial,sans-serif">
+  <defs>
+    <marker id="a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#455a64"/>
+    </marker>
+    <marker id="ag" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2e7d32"/>
+    </marker>
+    <marker id="ar" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c62828"/>
+    </marker>
+    <style>
+      .new   { fill:#eceff1; stroke:#546e7a; stroke-width:2; }
+      .conn  { fill:#e3f2fd; stroke:#1565c0; stroke-width:2; }
+      .live  { fill:#e8f5e9; stroke:#2e7d32; stroke-width:2.5; }
+      .reset { fill:#fff3e0; stroke:#ef6c00; stroke-width:2; }
+      .del   { fill:#ffebee; stroke:#c62828; stroke-width:2; }
+      .dead  { fill:#37474f; stroke:#263238; stroke-width:2; }
+      .noio  { fill:#f3e5f5; stroke:#6a1b9a; stroke-width:2; }
+      .t     { font-size:15px; font-weight:700; fill:#263238; }
+      .s     { font-size:12px; fill:#37474f; }
+      .xs    { font-size:11px; fill:#546e7a; }
+      .line  { stroke:#455a64; stroke-width:1.8; fill:none; }
+      .green { stroke:#2e7d32; stroke-width:1.8; fill:none; }
+      .red   { stroke:#c62828; stroke-width:1.8; fill:none; }
+      .dash  { stroke:#78909c; stroke-width:1.6; fill:none; stroke-dasharray:7 5; }
+      .lbl   { font-size:11.5px; fill:#455a64; }
+    </style>
+  </defs>
+
+  <text x="600" y="34" text-anchor="middle" class="t" font-size="22">NVMe 控制器状态机（Linux 7.2）</text>
+
+  <!-- nodes -->
+  <rect x="500" y="66" width="170" height="58" rx="12" class="new"/>
+  <text x="585" y="92" text-anchor="middle" class="t">NEW</text>
+  <text x="585" y="112" text-anchor="middle" class="xs">刚分配</text>
+
+  <rect x="500" y="178" width="190" height="62" rx="12" class="conn"/>
+  <text x="595" y="204" text-anchor="middle" class="t">CONNECTING</text>
+  <text x="595" y="226" text-anchor="middle" class="xs">初始化/重连中</text>
+
+  <rect x="510" y="304" width="170" height="62" rx="12" class="live"/>
+  <text x="595" y="330" text-anchor="middle" class="t">LIVE</text>
+  <text x="595" y="352" text-anchor="middle" class="xs">可处理 I/O</text>
+
+  <rect x="230" y="304" width="190" height="62" rx="12" class="reset"/>
+  <text x="325" y="330" text-anchor="middle" class="t">RESETTING</text>
+  <text x="325" y="352" text-anchor="middle" class="xs">复位/已调度复位</text>
+
+  <rect x="500" y="446" width="190" height="62" rx="12" class="del"/>
+  <text x="595" y="472" text-anchor="middle" class="t">DELETING</text>
+  <text x="595" y="494" text-anchor="middle" class="xs">删除/移除中</text>
+
+  <rect x="770" y="446" width="210" height="62" rx="12" class="noio"/>
+  <text x="875" y="472" text-anchor="middle" class="t">DELETING_NOIO</text>
+  <text x="875" y="494" text-anchor="middle" class="xs">namespace 移除阶段</text>
+
+  <rect x="510" y="600" width="170" height="58" rx="12" class="dead"/>
+  <text x="595" y="626" text-anchor="middle" class="t" fill="#ffffff">DEAD</text>
+  <text x="595" y="646" text-anchor="middle" class="xs" fill="#cfd8dc">终态</text>
+
+  <!-- transitions -->
+  <path d="M585 124 L588 174" class="line" marker-end="url(#a)"/>
+  <text x="600" y="150" class="lbl">nvme_probe</text>
+
+  <path d="M595 240 L595 300" class="green" marker-end="url(#ag)"/>
+  <text x="608" y="272" class="lbl">配置完成</text>
+
+  <path d="M510 335 L424 335" class="line" marker-end="url(#a)"/>
+  <text x="465" y="325" text-anchor="middle" class="lbl">超时/故障</text>
+
+  <path d="M325 304 L325 240 L496 240" class="line" marker-end="url(#a)"/>
+  <text x="410" y="230" text-anchor="middle" class="lbl">reset_work 重新初始化</text>
+
+  <path d="M595 366 L595 442" class="red" marker-end="url(#ar)"/>
+  <text x="610" y="408" class="lbl">remove/错误</text>
+
+  <path d="M325 366 L325 420 L560 420 L560 442" class="line" marker-end="url(#a)"/>
+  <text x="440" y="414" text-anchor="middle" class="lbl">复位失败/删除</text>
+
+  <path d="M595 508 L595 596" class="red" marker-end="url(#ar)"/>
+  <text x="610" y="560" class="lbl">删除完成</text>
+
+  <path d="M690 477 L766 477" class="line" marker-end="url(#a)"/>
+  <text x="728" y="466" text-anchor="middle" class="lbl">remove_namespaces</text>
+
+  <path d="M595 658 L875 658 L875 512" class="dash" marker-end="url(#a)"/>
+  <text x="740" y="676" text-anchor="middle" class="lbl">DEAD → 清理</text>
+
+  <!-- notes -->
+  <rect x="40" y="700" width="1120" height="46" rx="10" fill="#fafafa" stroke="#cfd8dc" stroke-width="1.5"/>
+  <text x="60" y="720" class="s">合法迁移由 nvme_change_ctrl_state() 强制：LIVE←CONNECTING；RESETTING←NEW/LIVE；CONNECTING←NEW/RESETTING；DELETING←LIVE/RESETTING/CONNECTING；DEAD←DELETING。</text>
+  <text x="60" y="739" class="xs">DELETING_NOIO 由 core 的 nvme_remove_namespaces() 进入；PCIe 驱动 remove 通常直接 DELETING → DEAD。</text>
+</svg>

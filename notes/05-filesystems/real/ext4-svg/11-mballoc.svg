@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1200 780" font-family="'Noto Sans CJK SC','Noto Sans CJK TC','Source Han Sans SC','Microsoft YaHei',sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="780" fill="#ffffff"/>
+  <text x="600" y="36" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a">mballoc：块组位图、buddy 与多块分配</text>
+  <text x="600" y="60" text-anchor="middle" font-size="12" fill="#64748b">目标：一次分配连续多块，减少碎片与寻道；用预分配（PA）把“未来可能用到的块”先圈起来</text>
+
+  <!-- 左：位图 -->
+  <rect x="50" y="82" width="560" height="390" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="70" y="108" font-size="15" font-weight="bold" fill="#0f172a">块组位图（示例 16 × 8 个簇）</text>
+
+  <g>
+    <!-- row 1 -->
+    <rect x="80" y="130" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="106" y="130" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="132" y="130" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="158" y="130" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="184" y="130" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="210" y="130" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="236" y="130" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="262" y="130" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="288" y="130" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="314" y="130" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="340" y="130" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="366" y="130" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="392" y="130" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="418" y="130" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="444" y="130" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="470" y="130" width="24" height="24" fill="#dcfce7" stroke="#86efac"/>
+    <!-- row 2: allocated blue 4 -->
+    <rect x="80" y="156" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="106" y="156" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="132" y="156" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="158" y="156" width="24" height="24" fill="#bfdbfe" stroke="#2563eb" stroke-width="2"/><rect x="184" y="156" width="24" height="24" fill="#bfdbfe" stroke="#2563eb" stroke-width="2"/><rect x="210" y="156" width="24" height="24" fill="#bfdbfe" stroke="#2563eb" stroke-width="2"/><rect x="236" y="156" width="24" height="24" fill="#bfdbfe" stroke="#2563eb" stroke-width="2"/><rect x="262" y="156" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="288" y="156" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="314" y="156" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="340" y="156" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="366" y="156" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="392" y="156" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="418" y="156" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="444" y="156" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="470" y="156" width="24" height="24" fill="#dcfce7" stroke="#86efac"/>
+    <!-- row 3 -->
+    <rect x="80" y="182" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="106" y="182" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="132" y="182" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="158" y="182" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="184" y="182" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="210" y="182" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="236" y="182" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="262" y="182" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="288" y="182" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="314" y="182" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="340" y="182" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="366" y="182" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="392" y="182" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="418" y="182" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="444" y="182" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="470" y="182" width="24" height="24" fill="#dcfce7" stroke="#86efac"/>
+    <!-- row 4 -->
+    <rect x="80" y="208" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="106" y="208" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="132" y="208" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="158" y="208" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="184" y="208" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="210" y="208" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="236" y="208" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="262" y="208" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="288" y="208" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="314" y="208" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="340" y="208" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="366" y="208" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="392" y="208" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="418" y="208" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="444" y="208" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="470" y="208" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/>
+    <!-- row 5 -->
+    <rect x="80" y="234" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="106" y="234" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="132" y="234" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="158" y="234" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="184" y="234" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="210" y="234" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="236" y="234" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="262" y="234" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="288" y="234" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="314" y="234" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="340" y="234" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="366" y="234" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="392" y="234" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="418" y="234" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="444" y="234" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="470" y="234" width="24" height="24" fill="#dcfce7" stroke="#86efac"/>
+    <!-- row 6 -->
+    <rect x="80" y="260" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="106" y="260" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="132" y="260" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="158" y="260" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="184" y="260" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="210" y="260" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="236" y="260" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="262" y="260" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="288" y="260" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="314" y="260" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="340" y="260" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="366" y="260" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="392" y="260" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="418" y="260" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="444" y="260" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="470" y="260" width="24" height="24" fill="#dcfce7" stroke="#86efac"/>
+    <!-- row 7 -->
+    <rect x="80" y="286" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="106" y="286" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="132" y="286" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="158" y="286" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="184" y="286" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="210" y="286" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="236" y="286" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="262" y="286" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="288" y="286" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="314" y="286" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="340" y="286" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="366" y="286" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="392" y="286" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="418" y="286" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="444" y="286" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="470" y="286" width="24" height="24" fill="#dcfce7" stroke="#86efac"/>
+    <!-- row 8 -->
+    <rect x="80" y="312" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="106" y="312" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="132" y="312" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="158" y="312" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="184" y="312" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="210" y="312" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="236" y="312" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="262" y="312" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="288" y="312" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="314" y="312" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="340" y="312" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="366" y="312" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/><rect x="392" y="312" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="418" y="312" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="444" y="312" width="24" height="24" fill="#dcfce7" stroke="#86efac"/><rect x="470" y="312" width="24" height="24" fill="#cbd5e1" stroke="#94a3b8"/>
+  </g>
+
+  <rect x="80" y="352" width="16" height="16" fill="#dcfce7" stroke="#86efac"/>
+  <text x="102" y="365" font-size="9" fill="#475569">空闲簇</text>
+  <rect x="170" y="352" width="16" height="16" fill="#cbd5e1" stroke="#94a3b8"/>
+  <text x="192" y="365" font-size="9" fill="#475569">已用</text>
+  <rect x="250" y="352" width="16" height="16" fill="#bfdbfe" stroke="#2563eb"/>
+  <text x="272" y="365" font-size="9" fill="#475569">本次分配的 4 个连续簇</text>
+
+  <text x="70" y="392" font-size="10" fill="#334155">buddy 位图按 2^k 阶（order）维护每组空闲片段：分配时从更高阶分裂，释放时与兄弟合并。</text>
+  <text x="70" y="412" font-size="10" fill="#64748b">4K 块时 MB_NUM_ORDERS = blocksize_bits + 2 = 14；小请求走 2^order 精确匹配，能显著减少扫描。</text>
+
+  <!-- 右：criteria -->
+  <rect x="640" y="82" width="510" height="390" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="660" y="108" font-size="15" font-weight="bold" fill="#0f172a">分配准则：从快到慢逐级降级</text>
+
+  <rect x="660" y="126" width="470" height="42" rx="6" fill="#dcfce7" stroke="#4ade80"/>
+  <text x="672" y="145" font-size="11" font-weight="bold" fill="#166534">CR_POWER2_ALIGNED</text>
+  <text x="672" y="160" font-size="9" fill="#15803d">请求长度是 2 的幂：用 buddy 精确匹配，几乎不扫描</text>
+
+  <line x1="895" y1="168" x2="895" y2="178" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+  <rect x="660" y="180" width="470" height="42" rx="6" fill="#ecfdf5" stroke="#86efac"/>
+  <text x="672" y="199" font-size="11" font-weight="bold" fill="#166534">CR_GOAL_LEN_FAST</text>
+  <text x="672" y="214" font-size="9" fill="#15803d">在 goal 组附近，用内存中的空闲片段信息找足够长的块</text>
+
+  <line x1="895" y1="222" x2="895" y2="232" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+  <rect x="660" y="234" width="470" height="42" rx="6" fill="#fefce8" stroke="#facc15"/>
+  <text x="672" y="253" font-size="11" font-weight="bold" fill="#854d0e">CR_BEST_AVAIL_LEN</text>
+  <text x="672" y="268" font-size="9" fill="#a16207">找不到目标长度时，裁剪到当前最佳可用长度（best avail）</text>
+
+  <line x1="895" y1="276" x2="895" y2="286" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+  <rect x="660" y="288" width="470" height="42" rx="6" fill="#fff7ed" stroke="#fb923c"/>
+  <text x="672" y="307" font-size="11" font-weight="bold" fill="#9a3412">CR_GOAL_LEN_SLOW</text>
+  <text x="672" y="322" font-size="9" fill="#c2410c">顺序扫描块组（可能触发磁盘 I/O），仍尽量满足 goal 长度</text>
+
+  <line x1="895" y1="330" x2="895" y2="340" stroke="#475569" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+  <rect x="660" y="342" width="470" height="42" rx="6" fill="#fef2f2" stroke="#f87171"/>
+  <text x="672" y="361" font-size="11" font-weight="bold" fill="#991b1b">CR_ANY_FREE</text>
+  <text x="672" y="376" font-size="9" fill="#b91c1c">兜底：找到第一组空闲块就分配，不再追求连续性与 goal</text>
+
+  <text x="660" y="406" font-size="10" fill="#475569">mb_optimize_scan 在大文件系统上优化扫描顺序；s_mb_order2_reqs 控制何时启用 buddy 精确搜索。</text>
+  <text x="660" y="426" font-size="10" fill="#64748b">统计：/proc/fs/ext4/&lt;dev&gt;/mb_groups、mb_stats 与 tracepoint ext4_mb_* 可观察命中/扫描次数。</text>
+
+  <!-- 底部：PA 与调用链 -->
+  <rect x="50" y="492" width="560" height="250" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="70" y="518" font-size="15" font-weight="bold" fill="#0f172a">goal 与预分配（PA）</text>
+  <text x="70" y="544" font-size="10" fill="#334155">ar.goal：优先在 inode 所在块组 / 文件末尾附近分配，提升局部性。</text>
+  <text x="70" y="564" font-size="10" fill="#334155">per-inode PA：每个 inode 的 i_prealloc_node 红黑树，保留一小段预留区。</text>
+  <text x="70" y="584" font-size="10" fill="#334155">locality group PA：按 CPU 分组，服务小文件的“流式”分配。</text>
+  <text x="70" y="604" font-size="10" fill="#334155">group PA：s_mb_group_prealloc 默认 512 块/簇，按块组预切。</text>
+  <text x="70" y="624" font-size="10" fill="#334155">预分配失败/碎片化时 ext4_mb_discard_preallocations() 回收。</text>
+
+  <rect x="70" y="644" width="240" height="40" rx="5" fill="#eff6ff" stroke="#60a5fa"/>
+  <text x="190" y="668" text-anchor="middle" font-size="10" fill="#1e40af">文件 inode → i_block_group</text>
+  <line x1="310" y1="664" x2="346" y2="664" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <rect x="350" y="644" width="240" height="40" rx="5" fill="#f5f3ff" stroke="#a78bfa"/>
+  <text x="470" y="668" text-anchor="middle" font-size="10" fill="#5b21b6">PA / goal group → buddy 扫描</text>
+
+  <text x="70" y="716" font-size="10" fill="#64748b">分配长度会被 mballoc 规范化（normalize），避免一次请求过大导致长时间扫描。</text>
+
+  <rect x="640" y="492" width="510" height="250" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="660" y="518" font-size="15" font-weight="bold" fill="#0f172a">调用链</text>
+  <text x="660" y="546" font-size="11" fill="#334155">ext4_ext_map_blocks()</text>
+  <text x="676" y="566" font-size="10" fill="#64748b">→ 计算 ar.goal / ar.len / ar.flags</text>
+  <text x="660" y="588" font-size="11" fill="#334155">ext4_mb_new_blocks()</text>
+  <text x="676" y="608" font-size="10" fill="#64748b">→ 配额与空闲簇检查；ext4_mb_initialize_context()</text>
+  <text x="660" y="630" font-size="11" fill="#334155">ext4_mb_use_preallocated()</text>
+  <text x="676" y="650" font-size="10" fill="#64748b">→ 命中 PA 直接返回；否则 normalize + regular_allocator</text>
+  <text x="660" y="672" font-size="11" fill="#334155">ext4_mb_regular_allocator() → ext4_mb_mark_diskspace_used()</text>
+  <text x="676" y="692" font-size="10" fill="#64748b">→ 更新块位图、组描述符、空闲计数（日志事务内）</text>
+  <text x="660" y="714" font-size="11" fill="#334155">ext4_ext_insert_extent() → ext4_handle_dirty_metadata()</text>
+  <text x="676" y="734" font-size="10" fill="#64748b">→ 新 extent 写回 inode / 索引块，完成映射</text>
+</svg>

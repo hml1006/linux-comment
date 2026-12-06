@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1200 820" font-family="'Noto Sans CJK SC','Source Han Sans SC','Microsoft YaHei',sans-serif">
+  <rect width="1200" height="820" fill="#ffffff"/>
+  <text x="600" y="36" text-anchor="middle" font-size="23" font-weight="bold" fill="#0f172a">Linux MSI 对象模型：msi_desc、xarray 与 IRQ domain 层次</text>
+  <text x="600" y="62" text-anchor="middle" font-size="12.5" fill="#64748b">MSI 用一个描述符管理多个向量；MSI-X 每个表项一个描述符</text>
+
+  <!-- ================= MSI model ================= -->
+  <rect x="30" y="92" width="555" height="390" rx="14" fill="#eff6ff" stroke="#93c5fd"/>
+  <rect x="30" y="92" width="555" height="42" rx="12" fill="#2563eb"/>
+  <text x="307" y="119" text-anchor="middle" font-size="16" font-weight="bold" fill="#ffffff">MSI：一个 msi_desc 管 N 个向量</text>
+
+  <rect x="52" y="150" width="510" height="64" rx="7" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="66" y="172" font-size="10.8" font-weight="bold" fill="#1e3a8a">dev-&gt;msi.data-&gt;__domains[0].store（xarray）</text>
+  <rect x="70" y="182" width="90" height="22" rx="4" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="115" y="198" text-anchor="middle" font-size="10" fill="#1e3a8a">index 0</text>
+  <text x="176" y="198" font-size="10.3" fill="#475569">只有一项：MSI 功能级描述符</text>
+
+  <rect x="52" y="228" width="510" height="102" rx="7" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="66" y="250" font-size="12" font-weight="bold" fill="#1e3a8a">struct msi_desc（msi_index = 0）</text>
+  <text x="66" y="273" font-size="10.8" fill="#1e3a8a">irq = 45　　nvec_used = 4　　msi_index = 0</text>
+  <text x="66" y="294" font-size="10.8" fill="#1e3a8a">msg：最后一次写入的 address / data</text>
+  <text x="66" y="314" font-size="10.8" fill="#1e3a8a">pci.msi_mask：32 位掩码缓存　　affinity[]</text>
+
+  <text x="52" y="356" font-size="11" font-weight="bold" fill="#1e40af">映射到 4 个 Linux virq</text>
+  <rect x="52" y="366" width="116" height="44" rx="6" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="110" y="385" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">virq 45</text>
+  <text x="110" y="401" text-anchor="middle" font-size="9.5" fill="#475569">向量 0</text>
+  <rect x="180" y="366" width="116" height="44" rx="6" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="238" y="385" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">virq 46</text>
+  <text x="238" y="401" text-anchor="middle" font-size="9.5" fill="#475569">向量 1</text>
+  <rect x="308" y="366" width="116" height="44" rx="6" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="366" y="385" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">virq 47</text>
+  <text x="366" y="401" text-anchor="middle" font-size="9.5" fill="#475569">向量 2</text>
+  <rect x="436" y="366" width="116" height="44" rx="6" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="494" y="385" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">virq 48</text>
+  <text x="494" y="401" text-anchor="middle" font-size="9.5" fill="#475569">向量 3</text>
+
+  <text x="52" y="438" font-size="10.8" fill="#1d4ed8">每向量掩码位 = BIT(irq - desc-&gt;irq)　→　bit0 / bit1 / bit2 / bit3</text>
+  <text x="52" y="462" font-size="10.3" fill="#64748b">MSI-X 与此不同：每个表项独立 desc，nvec_used = 1</text>
+
+  <!-- ================= MSI-X model ================= -->
+  <rect x="615" y="92" width="555" height="390" rx="14" fill="#ecfdf5" stroke="#6ee7b7"/>
+  <rect x="615" y="92" width="555" height="42" rx="12" fill="#059669"/>
+  <text x="892" y="119" text-anchor="middle" font-size="16" font-weight="bold" fill="#ffffff">MSI-X：每个表项一个 msi_desc</text>
+
+  <rect x="637" y="150" width="510" height="58" rx="7" fill="#d1fae5" stroke="#34d399"/>
+  <text x="651" y="171" font-size="10.8" font-weight="bold" fill="#065f46">xarray：index = MSI-X 表项号</text>
+  <text x="651" y="193" font-size="10.2" fill="#047857">entry 0　entry 1　entry 2　…　entry N-1</text>
+
+  <!-- four desc boxes -->
+  <rect x="637" y="228" width="118" height="118" rx="7" fill="#ffffff" stroke="#6ee7b7"/>
+  <text x="696" y="250" text-anchor="middle" font-size="11" font-weight="bold" fill="#065f46">desc 0</text>
+  <text x="696" y="270" text-anchor="middle" font-size="9.8" fill="#047857">irq = 50</text>
+  <text x="696" y="288" text-anchor="middle" font-size="9.8" fill="#047857">nvec_used = 1</text>
+  <text x="696" y="306" text-anchor="middle" font-size="9.8" fill="#047857">msi_index = 0</text>
+  <text x="696" y="330" text-anchor="middle" font-size="9.5" fill="#64748b">table entry 0</text>
+
+  <rect x="767" y="228" width="118" height="118" rx="7" fill="#ffffff" stroke="#6ee7b7"/>
+  <text x="826" y="250" text-anchor="middle" font-size="11" font-weight="bold" fill="#065f46">desc 1</text>
+  <text x="826" y="270" text-anchor="middle" font-size="9.8" fill="#047857">irq = 51</text>
+  <text x="826" y="288" text-anchor="middle" font-size="9.8" fill="#047857">nvec_used = 1</text>
+  <text x="826" y="306" text-anchor="middle" font-size="9.8" fill="#047857">msi_index = 1</text>
+  <text x="826" y="330" text-anchor="middle" font-size="9.5" fill="#64748b">table entry 1</text>
+
+  <rect x="897" y="228" width="118" height="118" rx="7" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="956" y="250" text-anchor="middle" font-size="11" font-weight="bold" fill="#92400e">desc 2</text>
+  <text x="956" y="270" text-anchor="middle" font-size="9.8" fill="#92400e">irq = 52</text>
+  <text x="956" y="288" text-anchor="middle" font-size="9.8" fill="#92400e">nvec_used = 1</text>
+  <text x="956" y="306" text-anchor="middle" font-size="9.8" fill="#92400e">msi_index = 2</text>
+  <text x="956" y="330" text-anchor="middle" font-size="9.5" fill="#92400e">mask bit ← 修改前</text>
+
+  <rect x="1027" y="228" width="118" height="118" rx="7" fill="#ffffff" stroke="#6ee7b7"/>
+  <text x="1086" y="250" text-anchor="middle" font-size="11" font-weight="bold" fill="#065f46">desc N-1</text>
+  <text x="1086" y="270" text-anchor="middle" font-size="9.8" fill="#047857">irq = …</text>
+  <text x="1086" y="288" text-anchor="middle" font-size="9.8" fill="#047857">nvec_used = 1</text>
+  <text x="1086" y="306" text-anchor="middle" font-size="9.8" fill="#047857">msi_index = N-1</text>
+  <text x="1086" y="330" text-anchor="middle" font-size="9.5" fill="#64748b">table entry N-1</text>
+
+  <rect x="637" y="362" width="508" height="46" rx="7" fill="#f0fdf4" stroke="#6ee7b7" stroke-dasharray="4 3"/>
+  <text x="651" y="382" font-size="10.5" fill="#065f46">每个 desc 的 irq_data 与 virq 一一对应：desc-&gt;irq == irq_data-&gt;irq</text>
+  <text x="651" y="400" font-size="10.5" fill="#065f46">表项地址 = desc-&gt;pci.mask_base + msi_index × 16</text>
+
+  <text x="637" y="438" font-size="10.5" fill="#047857">MSI：mask 位在 32 位寄存器中；MSI-X：mask 位在每个表项的 Vector Control bit0</text>
+  <text x="637" y="462" font-size="10.3" fill="#64748b">MSI-X 表项可以独立修改地址/数据，因此每向量可独立定向</text>
+
+  <!-- ================= domain stack ================= -->
+  <rect x="30" y="500" width="1140" height="300" rx="14" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <rect x="30" y="500" width="1140" height="42" rx="12" fill="#7c3aed"/>
+  <text x="600" y="527" text-anchor="middle" font-size="16" font-weight="bold" fill="#ffffff">IRQ domain 层次：设备域写消息，父域负责翻译</text>
+
+  <rect x="60" y="558" width="700" height="214" rx="12" fill="#ede9fe" stroke="#a78bfa"/>
+  <text x="76" y="582" font-size="12" font-weight="bold" fill="#5b21b6">GICv3 LPI domain（hwirq = LPI 号，handle_fasteoi_irq）</text>
+
+  <rect x="88" y="600" width="644" height="154" rx="10" fill="#f5f3ff" stroke="#8b5cf6"/>
+  <text x="104" y="622" font-size="11.8" font-weight="bold" fill="#5b21b6">ITS parent domain（IRQ_DOMAIN_FLAG_MSI_PARENT，its_irq_chip）</text>
+
+  <rect x="116" y="640" width="588" height="98" rx="9" fill="#ffffff" stroke="#a78bfa"/>
+  <text x="132" y="662" font-size="11.8" font-weight="bold" fill="#5b21b6">PCI-MSIX device domain（IRQ_DOMAIN_FLAG_MSI_DEVICE）</text>
+  <text x="132" y="684" font-size="10.5" fill="#6d28d9">hwirq = MSI-X 表项号；chip = PCI-MSIX；irq_write_msi_msg = pci_msi_domain_write_msg</text>
+
+  <rect x="144" y="696" width="532" height="30" rx="6" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <text x="410" y="716" text-anchor="middle" font-size="10.8" font-weight="bold" fill="#5b21b6">virq（Linux IRQ number，驱动 request_irq() 使用）</text>
+
+  <rect x="790" y="558" width="350" height="214" rx="10" fill="#ffffff" stroke="#c4b5fd"/>
+  <text x="806" y="582" font-size="11.5" font-weight="bold" fill="#5b21b6">层次关系与职责</text>
+  <text x="806" y="606" font-size="10.5" fill="#4c1d95">· irq_data-&gt;parent_data 串联各层</text>
+  <text x="806" y="628" font-size="10.5" fill="#4c1d95">· 设备域：mask/unmask + 写 PCI 配置/表</text>
+  <text x="806" y="650" font-size="10.5" fill="#4c1d95">· ITS 父域：分配 LPI、compose MSI 消息</text>
+  <text x="806" y="672" font-size="10.5" fill="#4c1d95">· GIC 域：LPI 的 flow handler 与 EOI</text>
+  <text x="806" y="694" font-size="10.5" fill="#4c1d95">· msi_desc 挂在 irq_common_data，</text>
+  <text x="806" y="714" font-size="10.5" fill="#4c1d95">　各层都能通过 irq_data 取到</text>
+  <text x="806" y="742" font-size="10.3" fill="#64748b">compose 向上找 chip；write 用设备域 chip</text>
+</svg>

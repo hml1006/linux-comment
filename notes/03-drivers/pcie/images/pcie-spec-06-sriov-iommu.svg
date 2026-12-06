@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1200 800" font-family="'Noto Sans CJK SC','Source Han Sans SC','Microsoft YaHei',sans-serif">
+  <defs>
+    <marker id="a-gray" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
+    </marker>
+    <marker id="a-blue" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#2563eb"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="800" fill="#ffffff"/>
+  <text x="600" y="36" text-anchor="middle" font-size="23" font-weight="bold" fill="#0f172a">虚拟化与 IOMMU：SR-IOV、ACS、ATS/PASID/PRI、TPH</text>
+  <text x="600" y="62" text-anchor="middle" font-size="12.5" fill="#64748b">PF 派生出 VF；ACS 保证隔离；ATS/PASID/PRI 支撑 SVA；TPH 优化 DMA 放置</text>
+
+  <!-- top -->
+  <rect x="30" y="92" width="1140" height="320" rx="14" fill="#eff6ff" stroke="#93c5fd"/>
+  <rect x="30" y="92" width="1140" height="42" rx="12" fill="#2563eb"/>
+  <text x="600" y="119" text-anchor="middle" font-size="16" font-weight="bold" fill="#ffffff">SR-IOV 拓扑与 IOMMU 地址翻译</text>
+
+  <rect x="60" y="150" width="250" height="180" rx="10" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="185" y="176" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e3a8a">PF（Physical Function）</text>
+  <text x="185" y="198" text-anchor="middle" font-size="10.5" fill="#2563eb">SR-IOV Extended Capability</text>
+  <text x="185" y="218" text-anchor="middle" font-size="10.5" fill="#2563eb">Initial/Total/Num VF</text>
+  <text x="185" y="238" text-anchor="middle" font-size="10.5" fill="#2563eb">VF Offset / Stride / VF BAR</text>
+  <text x="185" y="258" text-anchor="middle" font-size="10.5" fill="#2563eb">ARI Capable</text>
+  <text x="185" y="282" text-anchor="middle" font-size="10.5" fill="#475569">驱动：sriov_configure()</text>
+
+  <rect x="350" y="150" width="120" height="60" rx="8" fill="#ffffff" stroke="#60a5fa"/>
+  <text x="410" y="175" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">VF 0</text>
+  <text x="410" y="194" text-anchor="middle" font-size="9.8" fill="#475569">独立 BDF</text>
+  <rect x="350" y="222" width="120" height="60" rx="8" fill="#ffffff" stroke="#60a5fa"/>
+  <text x="410" y="247" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">VF 1</text>
+  <text x="410" y="266" text-anchor="middle" font-size="9.8" fill="#475569">独立配置空间</text>
+  <rect x="350" y="294" width="120" height="36" rx="8" fill="#ffffff" stroke="#60a5fa"/>
+  <text x="410" y="317" text-anchor="middle" font-size="10.3" fill="#1e3a8a">VF N-1</text>
+
+  <line x1="310" y1="210" x2="346" y2="180" stroke="#2563eb" stroke-width="1.8" marker-end="url(#a-blue)"/>
+  <line x1="310" y1="230" x2="346" y2="252" stroke="#2563eb" stroke-width="1.8" marker-end="url(#a-blue)"/>
+  <line x1="310" y1="270" x2="346" y2="312" stroke="#2563eb" stroke-width="1.8" marker-end="url(#a-blue)"/>
+
+  <rect x="520" y="150" width="150" height="180" rx="10" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="595" y="176" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#92400e">ACS</text>
+  <text x="595" y="198" text-anchor="middle" font-size="9.8" fill="#b45309">Source Validation</text>
+  <text x="595" y="216" text-anchor="middle" font-size="9.8" fill="#b45309">P2P Request/Completion Redirect</text>
+  <text x="595" y="234" text-anchor="middle" font-size="9.8" fill="#b45309">Upstream Forwarding</text>
+  <text x="595" y="252" text-anchor="middle" font-size="9.8" fill="#b45309">Egress Control</text>
+  <text x="595" y="270" text-anchor="middle" font-size="9.8" fill="#b45309">Translation Blocking</text>
+  <text x="595" y="292" text-anchor="middle" font-size="9.8" fill="#b45309">防止 VF 间随意 P2P</text>
+
+  <rect x="710" y="140" width="220" height="90" rx="10" fill="#ede9fe" stroke="#a78bfa"/>
+  <text x="820" y="166" text-anchor="middle" font-size="13" font-weight="bold" fill="#5b21b6">IOMMU / SMMU</text>
+  <text x="820" y="188" text-anchor="middle" font-size="10.3" fill="#6d28d9">地址翻译 · 隔离 · SVA</text>
+  <text x="820" y="208" text-anchor="middle" font-size="10.3" fill="#6d28d9">PASID 表 · ATS 缓存 · PRI 缺页</text>
+
+  <line x1="670" y1="240" x2="706" y2="200" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#a-gray)"/>
+
+  <rect x="960" y="140" width="180" height="90" rx="10" fill="#ecfdf5" stroke="#34d399"/>
+  <text x="1050" y="166" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#065f46">设备侧 ATC</text>
+  <text x="1050" y="188" text-anchor="middle" font-size="10.3" fill="#047857">ATS 缓存翻译结果</text>
+  <text x="1050" y="208" text-anchor="middle" font-size="10.3" fill="#047857">缺页 → PRI Page Request</text>
+
+  <line x1="930" y1="185" x2="956" y2="185" stroke="#059669" stroke-width="1.8" marker-end="url(#a-gray)"/>
+
+  <rect x="710" y="260" width="430" height="120" rx="10" fill="#ffffff" stroke="#c4b5fd" stroke-dasharray="4 3"/>
+  <text x="724" y="284" font-size="11" font-weight="bold" fill="#5b21b6">Linux 初始化</text>
+  <text x="724" y="306" font-size="10.2" fill="#4c1d95">pci_iov_init() → sriov_enable() → pci_iov_add_virtfn()</text>
+  <text x="724" y="326" font-size="10.2" fill="#4c1d95">pci_acs_init() / pci_acs_enabled() / pci_acs_path_enabled()</text>
+  <text x="724" y="346" font-size="10.2" fill="#4c1d95">pci_enable_ats() / pci_enable_pasid() / pci_enable_pri()</text>
+  <text x="724" y="366" font-size="10.2" fill="#4c1d95">pci_tph_init() / pcie_enable_tph()</text>
+
+  <!-- bottom cards -->
+  <rect x="30" y="440" width="270" height="300" rx="14" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <text x="165" y="470" text-anchor="middle" font-size="14" font-weight="bold" fill="#5b21b6">ACS</text>
+  <text x="48" y="498" font-size="10.3" fill="#4c1d95">Access Control Services</text>
+  <text x="48" y="520" font-size="10.2" fill="#475569">· 阻止非预期 P2P</text>
+  <text x="48" y="540" font-size="10.2" fill="#475569">· VFIO 直通安全的基础</text>
+  <text x="48" y="560" font-size="10.2" fill="#475569">· 检查整条路径</text>
+  <text x="48" y="584" font-size="10" fill="#64748b">pci_acs_init()</text>
+  <text x="48" y="602" font-size="10" fill="#64748b">pci_acs_path_enabled()</text>
+
+  <rect x="320" y="440" width="270" height="300" rx="14" fill="#ecfdf5" stroke="#6ee7b7"/>
+  <text x="455" y="470" text-anchor="middle" font-size="14" font-weight="bold" fill="#065f46">ATS</text>
+  <text x="338" y="498" font-size="10.3" fill="#047857">Address Translation Services</text>
+  <text x="338" y="520" font-size="10.2" fill="#475569">· 设备侧 ATC 缓存</text>
+  <text x="338" y="540" font-size="10.2" fill="#475569">· Translation Request/Completion</text>
+  <text x="338" y="560" font-size="10.2" fill="#475569">· 减少 IOMMU 翻译开销</text>
+  <text x="338" y="584" font-size="10" fill="#64748b">pci_enable_ats()</text>
+  <text x="338" y="602" font-size="10" fill="#64748b">pci_ats_page_aligned()</text>
+
+  <rect x="610" y="440" width="270" height="300" rx="14" fill="#fff7ed" stroke="#fdba74"/>
+  <text x="745" y="470" text-anchor="middle" font-size="14" font-weight="bold" fill="#9a3412">PASID + PRI</text>
+  <text x="628" y="498" font-size="10.3" fill="#c2410c">Process Address Space ID + Page Request</text>
+  <text x="628" y="520" font-size="10.2" fill="#475569">· 一个设备多个地址空间</text>
+  <text x="628" y="540" font-size="10.2" fill="#475569">· 缺页由 PRI 通知 IOMMU</text>
+  <text x="628" y="560" font-size="10.2" fill="#475569">· SVA 的基础</text>
+  <text x="628" y="584" font-size="10" fill="#64748b">pci_enable_pasid()</text>
+  <text x="628" y="602" font-size="10" fill="#64748b">pci_enable_pri()</text>
+
+  <rect x="900" y="440" width="270" height="300" rx="14" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="1035" y="470" text-anchor="middle" font-size="14" font-weight="bold" fill="#1e40af">TPH</text>
+  <text x="918" y="498" font-size="10.3" fill="#2563eb">TLP Processing Hints</text>
+  <text x="918" y="520" font-size="10.2" fill="#475569">· Steering Tag 提示缓存放置</text>
+  <text x="918" y="540" font-size="10.2" fill="#475569">· 与 MSI-X Vector Control 配合</text>
+  <text x="918" y="560" font-size="10.2" fill="#475569">· 提升 DMA/中断局部性</text>
+  <text x="918" y="584" font-size="10" fill="#64748b">pci_tph_init()</text>
+  <text x="918" y="602" font-size="10" fill="#64748b">pcie_enable_tph()</text>
+
+  <rect x="30" y="758" width="1140" height="28" rx="8" fill="#0f172a"/>
+  <text x="600" y="777" text-anchor="middle" font-size="10.8" fill="#e2e8f0">PF 提供 VF；ACS 保证隔离；IOMMU 用 ATS/PASID/PRI 做地址翻译；TPH 优化数据放置</text>
+</svg>

@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1200 780" font-family="'Noto Sans CJK SC','Source Han Sans SC','Microsoft YaHei',sans-serif">
+  <rect width="1200" height="780" fill="#ffffff"/>
+  <text x="600" y="36" text-anchor="middle" font-size="23" font-weight="bold" fill="#0f172a">MSI / MSI-X 的寄存器与表结构</text>
+  <text x="600" y="62" text-anchor="middle" font-size="12.5" fill="#64748b">MSI 把消息放在配置空间；MSI-X 把消息表放在设备 BAR 的 MMIO 空间</text>
+
+  <!-- ================= MSI ================= -->
+  <rect x="30" y="92" width="555" height="660" rx="14" fill="#eff6ff" stroke="#93c5fd"/>
+  <rect x="30" y="92" width="555" height="42" rx="12" fill="#2563eb"/>
+  <text x="307" y="119" text-anchor="middle" font-size="16" font-weight="bold" fill="#ffffff">MSI Capability（配置空间）</text>
+
+  <text x="50" y="160" font-size="11.5" font-weight="bold" fill="#1e40af">Message Control（偏移 0x02）位域</text>
+
+  <!-- bit field bar -->
+  <rect x="50" y="170" width="62" height="36" rx="5" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="81" y="193" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">EN</text>
+  <rect x="116" y="170" width="120" height="36" rx="5" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="176" y="193" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">MMC [3:1]</text>
+  <rect x="240" y="170" width="120" height="36" rx="5" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="300" y="193" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">MME [6:4]</text>
+  <rect x="364" y="170" width="82" height="36" rx="5" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="405" y="193" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">64-bit</text>
+  <rect x="450" y="170" width="95" height="36" rx="5" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="497" y="193" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">Mask</text>
+
+  <text x="81" y="222" text-anchor="middle" font-size="9.8" fill="#475569">bit0 使能</text>
+  <text x="176" y="222" text-anchor="middle" font-size="9.8" fill="#475569">log2 最大向量数</text>
+  <text x="300" y="222" text-anchor="middle" font-size="9.8" fill="#475569">log2 实际向量数</text>
+  <text x="405" y="222" text-anchor="middle" font-size="9.8" fill="#475569">bit7</text>
+  <text x="497" y="222" text-anchor="middle" font-size="9.8" fill="#475569">bit8 每向量掩码</text>
+
+  <!-- 32-bit layout -->
+  <text x="50" y="258" font-size="12" font-weight="bold" fill="#1e40af">32 位地址格式</text>
+  <rect x="50" y="268" width="505" height="30" rx="4" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="62" y="288" font-size="10.8" fill="#1e3a8a">0x00　Cap ID (0x05) | Next Pointer</text>
+  <rect x="50" y="302" width="505" height="30" rx="4" fill="#ffffff" stroke="#bfdbfe"/>
+  <text x="62" y="322" font-size="10.8" fill="#1e3a8a">0x02　Message Control</text>
+  <rect x="50" y="336" width="505" height="30" rx="4" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="62" y="356" font-size="10.8" fill="#1e3a8a">0x04　Message Address [31:0]</text>
+  <rect x="50" y="370" width="505" height="30" rx="4" fill="#ffffff" stroke="#bfdbfe"/>
+  <text x="62" y="390" font-size="10.8" fill="#1e3a8a">0x08　Message Data [15:0]</text>
+  <rect x="50" y="404" width="505" height="30" rx="4" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="62" y="424" font-size="10.8" fill="#1e3a8a">0x0c　Mask [31:0]（可选）</text>
+  <rect x="50" y="438" width="505" height="30" rx="4" fill="#ffffff" stroke="#bfdbfe"/>
+  <text x="62" y="458" font-size="10.8" fill="#1e3a8a">0x10　Pending [31:0]（可选）</text>
+
+  <!-- 64-bit layout -->
+  <text x="50" y="492" font-size="12" font-weight="bold" fill="#1e40af">64 位地址格式</text>
+  <rect x="50" y="502" width="505" height="30" rx="4" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="62" y="522" font-size="10.8" fill="#1e3a8a">0x00　Cap ID (0x05) | Next Pointer</text>
+  <rect x="50" y="536" width="505" height="30" rx="4" fill="#ffffff" stroke="#bfdbfe"/>
+  <text x="62" y="556" font-size="10.8" fill="#1e3a8a">0x02　Message Control</text>
+  <rect x="50" y="570" width="505" height="30" rx="4" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="62" y="590" font-size="10.8" fill="#1e3a8a">0x04　Message Address [31:0]</text>
+  <rect x="50" y="604" width="505" height="30" rx="4" fill="#ffffff" stroke="#bfdbfe"/>
+  <text x="62" y="624" font-size="10.8" fill="#1e3a8a">0x08　Message Address [63:32]</text>
+  <rect x="50" y="638" width="505" height="30" rx="4" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="62" y="658" font-size="10.8" fill="#1e3a8a">0x0c　Message Data [15:0]</text>
+  <rect x="50" y="672" width="505" height="30" rx="4" fill="#ffffff" stroke="#bfdbfe"/>
+  <text x="62" y="692" font-size="10.8" fill="#1e3a8a">0x10　Mask [31:0]（可选）</text>
+  <rect x="50" y="706" width="505" height="30" rx="4" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="62" y="726" font-size="10.8" fill="#1e3a8a">0x14　Pending [31:0]（可选）</text>
+
+  <!-- ================= MSI-X ================= -->
+  <rect x="615" y="92" width="555" height="660" rx="14" fill="#ecfdf5" stroke="#6ee7b7"/>
+  <rect x="615" y="92" width="555" height="42" rx="12" fill="#059669"/>
+  <text x="892" y="119" text-anchor="middle" font-size="16" font-weight="bold" fill="#ffffff">MSI-X Capability + Table + PBA</text>
+
+  <text x="640" y="160" font-size="11.5" font-weight="bold" fill="#065f46">Capability（配置空间）</text>
+  <rect x="640" y="170" width="505" height="30" rx="4" fill="#d1fae5" stroke="#6ee7b7"/>
+  <text x="652" y="190" font-size="10.8" fill="#065f46">0x00　Cap ID (0x11) | Next Pointer</text>
+  <rect x="640" y="204" width="505" height="30" rx="4" fill="#ffffff" stroke="#a7f3d0"/>
+  <text x="652" y="224" font-size="10.8" fill="#065f46">0x02　Message Control：Table Size [10:0]、MASKALL bit14、ENABLE bit15</text>
+  <rect x="640" y="238" width="505" height="30" rx="4" fill="#d1fae5" stroke="#6ee7b7"/>
+  <text x="652" y="258" font-size="10.8" fill="#065f46">0x04　Table Offset：BIR [2:0] + Offset [31:3]（8 字节对齐）</text>
+  <rect x="640" y="272" width="505" height="30" rx="4" fill="#ffffff" stroke="#a7f3d0"/>
+  <text x="652" y="292" font-size="10.8" fill="#065f46">0x08　PBA Offset：BIR [2:0] + Offset [31:3]</text>
+
+  <text x="640" y="336" font-size="12" font-weight="bold" fill="#065f46">MSI-X Table：BAR + offset，每项 16 字节</text>
+  <rect x="640" y="346" width="505" height="188" rx="8" fill="#ffffff" stroke="#6ee7b7"/>
+
+  <!-- table header -->
+  <rect x="652" y="356" width="60" height="26" rx="3" fill="#d1fae5"/>
+  <text x="682" y="373" text-anchor="middle" font-size="9.8" font-weight="bold" fill="#065f46">Entry</text>
+  <rect x="716" y="356" width="105" height="26" rx="3" fill="#d1fae5"/>
+  <text x="768" y="373" text-anchor="middle" font-size="9.8" font-weight="bold" fill="#065f46">Addr [31:0]</text>
+  <rect x="825" y="356" width="100" height="26" rx="3" fill="#d1fae5"/>
+  <text x="875" y="373" text-anchor="middle" font-size="9.8" font-weight="bold" fill="#065f46">Addr [63:32]</text>
+  <rect x="929" y="356" width="78" height="26" rx="3" fill="#d1fae5"/>
+  <text x="968" y="373" text-anchor="middle" font-size="9.8" font-weight="bold" fill="#065f46">Data</text>
+  <rect x="1011" y="356" width="122" height="26" rx="3" fill="#d1fae5"/>
+  <text x="1072" y="373" text-anchor="middle" font-size="9.8" font-weight="bold" fill="#065f46">Vector Ctrl</text>
+
+  <!-- table rows -->
+  <rect x="652" y="386" width="60" height="30" rx="3" fill="#f0fdf4"/>
+  <text x="682" y="406" text-anchor="middle" font-size="10.5" fill="#065f46">0</text>
+  <rect x="716" y="386" width="105" height="30" rx="3" fill="#f0fdf4"/>
+  <text x="768" y="406" text-anchor="middle" font-size="10" fill="#047857">0xFEExxxxx</text>
+  <rect x="825" y="386" width="100" height="30" rx="3" fill="#f0fdf4"/>
+  <text x="875" y="406" text-anchor="middle" font-size="10" fill="#047857">0x0</text>
+  <rect x="929" y="386" width="78" height="30" rx="3" fill="#f0fdf4"/>
+  <text x="968" y="406" text-anchor="middle" font-size="10" fill="#047857">0x40</text>
+  <rect x="1011" y="386" width="122" height="30" rx="3" fill="#f0fdf4"/>
+  <text x="1072" y="406" text-anchor="middle" font-size="10" fill="#047857">mask=0</text>
+
+  <rect x="652" y="420" width="60" height="30" rx="3" fill="#ffffff"/>
+  <text x="682" y="440" text-anchor="middle" font-size="10.5" fill="#065f46">1</text>
+  <rect x="716" y="420" width="105" height="30" rx="3" fill="#ffffff"/>
+  <text x="768" y="440" text-anchor="middle" font-size="10" fill="#047857">0xFEExxxxx</text>
+  <rect x="825" y="420" width="100" height="30" rx="3" fill="#ffffff"/>
+  <text x="875" y="440" text-anchor="middle" font-size="10" fill="#047857">0x0</text>
+  <rect x="929" y="420" width="78" height="30" rx="3" fill="#ffffff"/>
+  <text x="968" y="440" text-anchor="middle" font-size="10" fill="#047857">0x41</text>
+  <rect x="1011" y="420" width="122" height="30" rx="3" fill="#ffffff"/>
+  <text x="1072" y="440" text-anchor="middle" font-size="10" fill="#047857">mask=0</text>
+
+  <rect x="652" y="454" width="60" height="30" rx="3" fill="#fef3c7"/>
+  <text x="682" y="474" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#92400e">2</text>
+  <rect x="716" y="454" width="105" height="30" rx="3" fill="#fef3c7"/>
+  <text x="768" y="474" text-anchor="middle" font-size="10" fill="#92400e">0xFEExxxxx</text>
+  <rect x="825" y="454" width="100" height="30" rx="3" fill="#fef3c7"/>
+  <text x="875" y="474" text-anchor="middle" font-size="10" fill="#92400e">0x0</text>
+  <rect x="929" y="454" width="78" height="30" rx="3" fill="#fef3c7"/>
+  <text x="968" y="474" text-anchor="middle" font-size="10" fill="#92400e">0x42</text>
+  <rect x="1011" y="454" width="122" height="30" rx="3" fill="#fef3c7"/>
+  <text x="1072" y="474" text-anchor="middle" font-size="10" font-weight="bold" fill="#92400e">mask=1 ← 修改前</text>
+
+  <rect x="652" y="488" width="60" height="30" rx="3" fill="#ffffff"/>
+  <text x="682" y="508" text-anchor="middle" font-size="10.5" fill="#065f46">N-1</text>
+  <rect x="716" y="488" width="105" height="30" rx="3" fill="#ffffff"/>
+  <text x="768" y="508" text-anchor="middle" font-size="10" fill="#047857">0xFEExxxxx</text>
+  <rect x="825" y="488" width="100" height="30" rx="3" fill="#ffffff"/>
+  <text x="875" y="508" text-anchor="middle" font-size="10" fill="#047857">0x0</text>
+  <rect x="929" y="488" width="78" height="30" rx="3" fill="#ffffff"/>
+  <text x="968" y="508" text-anchor="middle" font-size="10" fill="#047857">…</text>
+  <rect x="1011" y="488" width="122" height="30" rx="3" fill="#ffffff"/>
+  <text x="1072" y="508" text-anchor="middle" font-size="10" fill="#047857">mask=0</text>
+
+  <!-- PBA -->
+  <text x="640" y="566" font-size="12" font-weight="bold" fill="#065f46">PBA：只读挂起位图，每个向量 1 bit</text>
+  <rect x="640" y="576" width="505" height="64" rx="8" fill="#ffffff" stroke="#6ee7b7"/>
+  <rect x="656" y="590" width="40" height="24" rx="3" fill="#d1fae5" stroke="#34d399"/>
+  <text x="676" y="607" text-anchor="middle" font-size="9.5" fill="#065f46">0: 0</text>
+  <rect x="702" y="590" width="40" height="24" rx="3" fill="#d1fae5" stroke="#34d399"/>
+  <text x="722" y="607" text-anchor="middle" font-size="9.5" fill="#065f46">1: 0</text>
+  <rect x="748" y="590" width="40" height="24" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.4"/>
+  <text x="768" y="607" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#92400e">2: 1</text>
+  <rect x="794" y="590" width="40" height="24" rx="3" fill="#d1fae5" stroke="#34d399"/>
+  <text x="814" y="607" text-anchor="middle" font-size="9.5" fill="#065f46">3: 0</text>
+  <rect x="840" y="590" width="40" height="24" rx="3" fill="#d1fae5" stroke="#34d399"/>
+  <text x="860" y="607" text-anchor="middle" font-size="9.5" fill="#065f46">4: 0</text>
+  <rect x="886" y="590" width="40" height="24" rx="3" fill="#d1fae5" stroke="#34d399"/>
+  <text x="906" y="607" text-anchor="middle" font-size="9.5" fill="#065f46">5: 0</text>
+  <rect x="932" y="590" width="40" height="24" rx="3" fill="#d1fae5" stroke="#34d399"/>
+  <text x="952" y="607" text-anchor="middle" font-size="9.5" fill="#065f46">6: 0</text>
+  <rect x="978" y="590" width="40" height="24" rx="3" fill="#d1fae5" stroke="#34d399"/>
+  <text x="998" y="607" text-anchor="middle" font-size="9.5" fill="#065f46">7: 0</text>
+  <text x="1050" y="607" font-size="9.5" fill="#475569">…</text>
+
+  <rect x="640" y="660" width="505" height="72" rx="8" fill="#ffffff" stroke="#6ee7b7" stroke-dasharray="4 3"/>
+  <text x="654" y="682" font-size="11" font-weight="bold" fill="#065f46">软件规则</text>
+  <text x="654" y="702" font-size="10.5" fill="#065f46">· 使能时置 MASKALL，所有表项编程完成后清 MASKALL</text>
+  <text x="654" y="720" font-size="10.5" fill="#065f46">· 修改 Address/Data 前先把该项 mask，改完再恢复</text>
+</svg>

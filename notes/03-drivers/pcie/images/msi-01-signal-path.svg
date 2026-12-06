@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1200 720" font-family="'Noto Sans CJK SC','Source Han Sans SC','Microsoft YaHei',sans-serif">
+  <defs>
+    <marker id="a-gray" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
+    </marker>
+    <marker id="a-red" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#dc2626"/>
+    </marker>
+    <marker id="a-blue" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#2563eb"/>
+    </marker>
+    <marker id="a-green" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="720" fill="#ffffff"/>
+  <text x="600" y="36" text-anchor="middle" font-size="23" font-weight="bold" fill="#0f172a">INTx 与 MSI / MSI-X 的信号路径</text>
+  <text x="600" y="62" text-anchor="middle" font-size="12.5" fill="#64748b">INTx 走共享电平线；MSI / MSI-X 把中断变成一次 PCIe 内存写（MemWr TLP）</text>
+
+  <!-- ================= INTx ================= -->
+  <rect x="30" y="92" width="350" height="586" rx="14" fill="#fff7ed" stroke="#fdba74"/>
+  <rect x="30" y="92" width="350" height="42" rx="12" fill="#ea580c"/>
+  <text x="205" y="119" text-anchor="middle" font-size="16" font-weight="bold" fill="#ffffff">INTx：共享电平线</text>
+
+  <rect x="70" y="160" width="270" height="58" rx="8" fill="#ffedd5" stroke="#fb923c"/>
+  <text x="205" y="184" text-anchor="middle" font-size="13" font-weight="bold" fill="#9a3412">PCIe 设备 / 功能</text>
+  <text x="205" y="204" text-anchor="middle" font-size="11" fill="#c2410c">拉 INTA# 电平</text>
+
+  <rect x="70" y="236" width="270" height="48" rx="8" fill="#ffedd5" stroke="#fb923c"/>
+  <text x="205" y="258" text-anchor="middle" font-size="12.5" fill="#9a3412">同总线其他设备</text>
+  <text x="205" y="275" text-anchor="middle" font-size="10.5" fill="#c2410c">同样共享 INTA#</text>
+
+  <line x1="150" y1="218" x2="150" y2="310" stroke="#dc2626" stroke-width="2"/>
+  <line x1="260" y1="284" x2="260" y2="310" stroke="#dc2626" stroke-width="2"/>
+  <line x1="70" y1="310" x2="340" y2="310" stroke="#dc2626" stroke-width="2.4"/>
+  <circle cx="150" cy="310" r="4" fill="#dc2626"/>
+  <circle cx="260" cy="310" r="4" fill="#dc2626"/>
+  <rect x="105" y="316" width="200" height="20" fill="#fff7ed"/>
+  <text x="205" y="330" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#b91c1c">INTA#：共享、电平触发</text>
+
+  <line x1="205" y1="340" x2="205" y2="362" stroke="#dc2626" stroke-width="2.2" marker-end="url(#a-red)"/>
+  <rect x="85" y="364" width="240" height="62" rx="8" fill="#fee2e2" stroke="#f87171"/>
+  <text x="205" y="388" text-anchor="middle" font-size="13" font-weight="bold" fill="#991b1b">GIC / IOAPIC / 路由</text>
+  <text x="205" y="408" text-anchor="middle" font-size="10.5" fill="#b91c1c">中断线 → 中断号</text>
+
+  <line x1="205" y1="426" x2="205" y2="472" stroke="#475569" stroke-width="2" marker-end="url(#a-gray)"/>
+  <rect x="120" y="474" width="170" height="52" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="205" y="506" text-anchor="middle" font-size="13" font-weight="bold" fill="#334155">CPU</text>
+
+  <rect x="50" y="552" width="310" height="104" rx="9" fill="#ffffff" stroke="#fdba74" stroke-dasharray="4 3"/>
+  <text x="64" y="576" font-size="11.5" font-weight="bold" fill="#9a3412">软件代价</text>
+  <text x="64" y="597" font-size="10.8" fill="#7c2d12">· 必须 IRQF_SHARED，多个 handler 挂链</text>
+  <text x="64" y="616" font-size="10.8" fill="#7c2d12">· handler 读设备状态，不是自己则 IRQ_NONE</text>
+  <text x="64" y="635" font-size="10.8" fill="#7c2d12">· 电平清除时序错误 → 中断风暴</text>
+  <text x="64" y="652" font-size="10.8" fill="#7c2d12">· 中断本身没有“向量身份”</text>
+
+  <!-- ================= MSI ================= -->
+  <rect x="425" y="92" width="350" height="586" rx="14" fill="#eff6ff" stroke="#93c5fd"/>
+  <rect x="425" y="92" width="350" height="42" rx="12" fill="#2563eb"/>
+  <text x="600" y="119" text-anchor="middle" font-size="16" font-weight="bold" fill="#ffffff">MSI：一次消息写</text>
+
+  <rect x="465" y="160" width="270" height="58" rx="8" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="600" y="184" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e40af">PCIe 设备 / 功能</text>
+  <text x="600" y="204" text-anchor="middle" font-size="11" fill="#2563eb">发起 MemWr TLP</text>
+
+  <line x1="600" y1="218" x2="600" y2="262" stroke="#2563eb" stroke-width="2.2" marker-end="url(#a-blue)"/>
+  <text x="616" y="243" font-size="10.8" fill="#1d4ed8">address + data</text>
+
+  <rect x="475" y="264" width="250" height="82" rx="8" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="600" y="287" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1e40af">MSI 消息</text>
+  <text x="600" y="307" text-anchor="middle" font-size="11" fill="#2563eb">address = 中断控制器窗口</text>
+  <text x="600" y="325" text-anchor="middle" font-size="11" fill="#2563eb">data = 基值 + 向量索引</text>
+  <text x="600" y="341" text-anchor="middle" font-size="10.5" fill="#64748b">x86: 0xFEE00000 / ARM64: ITS TRANSLATER</text>
+
+  <line x1="600" y1="346" x2="600" y2="392" stroke="#2563eb" stroke-width="2.2" marker-end="url(#a-blue)"/>
+  <rect x="485" y="394" width="230" height="60" rx="8" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="600" y="418" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1e3a8a">中断控制器</text>
+  <text x="600" y="438" text-anchor="middle" font-size="10.5" fill="#475569">LAPIC / ITS / 平台 MSI 控制器</text>
+
+  <line x1="600" y1="454" x2="600" y2="500" stroke="#475569" stroke-width="2" marker-end="url(#a-gray)"/>
+  <rect x="515" y="502" width="170" height="52" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="600" y="534" text-anchor="middle" font-size="13" font-weight="bold" fill="#334155">CPU</text>
+
+  <rect x="445" y="576" width="310" height="80" rx="9" fill="#ffffff" stroke="#93c5fd" stroke-dasharray="4 3"/>
+  <text x="459" y="600" font-size="11.5" font-weight="bold" fill="#1e40af">特点</text>
+  <text x="459" y="621" font-size="10.8" fill="#1e3a8a">· 1～32 个向量，数量必须是 2 的幂</text>
+  <text x="459" y="640" font-size="10.8" fill="#1e3a8a">· 所有向量共用一个地址，data 递增</text>
+
+  <!-- ================= MSI-X ================= -->
+  <rect x="820" y="92" width="350" height="586" rx="14" fill="#ecfdf5" stroke="#6ee7b7"/>
+  <rect x="820" y="92" width="350" height="42" rx="12" fill="#059669"/>
+  <text x="995" y="119" text-anchor="middle" font-size="16" font-weight="bold" fill="#ffffff">MSI-X：消息表</text>
+
+  <rect x="860" y="160" width="270" height="58" rx="8" fill="#d1fae5" stroke="#34d399"/>
+  <text x="995" y="184" text-anchor="middle" font-size="13" font-weight="bold" fill="#065f46">PCIe 设备 / 功能</text>
+  <text x="995" y="204" text-anchor="middle" font-size="11" fill="#047857">从 BAR 表中选择表项</text>
+
+  <line x1="995" y1="218" x2="995" y2="246" stroke="#059669" stroke-width="2.2" marker-end="url(#a-green)"/>
+
+  <rect x="860" y="248" width="270" height="182" rx="8" fill="#ffffff" stroke="#34d399"/>
+  <text x="995" y="271" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#065f46">MSI-X Table（BAR + offset）</text>
+  <text x="995" y="290" text-anchor="middle" font-size="10.5" fill="#047857">每项 16 字节：Addr Lo / Addr Hi / Data / Ctrl</text>
+
+  <rect x="878" y="302" width="234" height="26" rx="4" fill="#f0fdf4" stroke="#6ee7b7"/>
+  <text x="890" y="320" font-size="10.5" fill="#065f46">entry 0　addr/data/ctrl</text>
+  <rect x="878" y="332" width="234" height="26" rx="4" fill="#f0fdf4" stroke="#6ee7b7"/>
+  <text x="890" y="350" font-size="10.5" fill="#065f46">entry 1　addr/data/ctrl</text>
+  <rect x="878" y="362" width="234" height="26" rx="4" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.6"/>
+  <text x="890" y="380" font-size="10.5" font-weight="bold" fill="#92400e">entry 2　addr/data/ctrl ← 被选中</text>
+  <rect x="878" y="392" width="234" height="26" rx="4" fill="#f0fdf4" stroke="#6ee7b7"/>
+  <text x="890" y="410" font-size="10.5" fill="#065f46">entry N-1 …（最多 2048 项）</text>
+
+  <line x1="995" y1="430" x2="995" y2="462" stroke="#059669" stroke-width="2.2" marker-end="url(#a-green)"/>
+  <text x="1010" y="451" font-size="10.5" fill="#047857">每项独立消息</text>
+
+  <rect x="885" y="464" width="220" height="56" rx="8" fill="#ffffff" stroke="#6ee7b7"/>
+  <text x="995" y="487" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#065f46">中断控制器</text>
+  <text x="995" y="506" text-anchor="middle" font-size="10.5" fill="#475569">LAPIC / ITS</text>
+
+  <line x1="995" y1="520" x2="995" y2="556" stroke="#475569" stroke-width="2" marker-end="url(#a-gray)"/>
+  <rect x="910" y="558" width="170" height="48" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="995" y="588" text-anchor="middle" font-size="13" font-weight="bold" fill="#334155">CPU</text>
+
+  <rect x="840" y="622" width="310" height="42" rx="9" fill="#ffffff" stroke="#6ee7b7" stroke-dasharray="4 3"/>
+  <text x="854" y="641" font-size="10.8" fill="#065f46">· 每项独立 address/data/mask</text>
+  <text x="854" y="658" font-size="10.8" fill="#065f46">· 表在 MMIO BAR；修改前先 mask</text>
+
+  <!-- bottom summary -->
+  <rect x="30" y="686" width="1140" height="26" rx="8" fill="#0f172a"/>
+  <text x="600" y="704" text-anchor="middle" font-size="11.5" fill="#e2e8f0">三者最终都进入 Linux irq_desc → irqaction → 驱动 handler；区别在硬件如何把“事件”送达中断控制器</text>
+</svg>

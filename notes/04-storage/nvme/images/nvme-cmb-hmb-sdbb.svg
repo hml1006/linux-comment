@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="780" viewBox="0 0 1400 780" font-family="'Noto Sans SC','Microsoft YaHei','PingFang SC',Arial,sans-serif">
+  <defs>
+    <marker id="a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#455a64"/>
+    </marker>
+    <marker id="ab" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1565c0"/>
+    </marker>
+    <marker id="ag" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2e7d32"/>
+    </marker>
+    <style>
+      .panel { fill:#ffffff; stroke:#cfd8dc; stroke-width:1.6; }
+      .host  { fill:#e3f2fd; stroke:#1565c0; stroke-width:1.7; }
+      .ctrl  { fill:#f3e5f5; stroke:#6a1b9a; stroke-width:1.7; }
+      .cmb   { fill:#fff8e1; stroke:#f9a825; stroke-width:1.7; }
+      .hmb   { fill:#e8f5e9; stroke:#2e7d32; stroke-width:1.7; }
+      .dbb   { fill:#fff3e0; stroke:#ef6c00; stroke-width:1.7; }
+      .reg   { fill:#eceff1; stroke:#546e7a; stroke-width:1.4; }
+      .t     { font-size:15px; font-weight:700; fill:#263238; }
+      .s     { font-size:12.5px; fill:#263238; }
+      .xs    { font-size:11px; fill:#546e7a; }
+      .line  { stroke:#455a64; stroke-width:1.7; fill:none; }
+      .blue  { stroke:#1565c0; stroke-width:1.7; fill:none; }
+      .green { stroke:#2e7d32; stroke-width:1.7; fill:none; }
+      .orange{ stroke:#ef6c00; stroke-width:1.7; fill:none; }
+      .lbl   { font-size:11px; fill:#455a64; }
+    </style>
+  </defs>
+
+  <text x="700" y="32" text-anchor="middle" class="t" font-size="22">CMB / HMB / Shadow Doorbell 内存布局</text>
+
+  <!-- CMB panel -->
+  <rect x="24" y="58" width="440" height="700" rx="14" class="panel"/>
+  <text x="244" y="88" text-anchor="middle" class="t">CMB（Controller Memory Buffer）</text>
+  <text x="244" y="110" text-anchor="middle" class="xs">控制器 BAR 内的一段内存，可存 SQ / 数据 / PRP List</text>
+
+  <rect x="54" y="136" width="380" height="90" rx="9" class="ctrl"/>
+  <text x="244" y="162" text-anchor="middle" class="s">PCIe BAR0</text>
+  <rect x="70" y="176" width="170" height="36" rx="6" class="reg"/>
+  <text x="155" y="199" text-anchor="middle" class="xs">NVMe 寄存器</text>
+  <rect x="250" y="176" width="168" height="36" rx="6" class="cmb"/>
+  <text x="334" y="199" text-anchor="middle" class="xs">CMB 区域</text>
+
+  <rect x="54" y="258" width="380" height="84" rx="9" class="cmb"/>
+  <text x="244" y="282" text-anchor="middle" class="s">CMBLOC / CMBSZ / CMBMSC</text>
+  <text x="70" y="306" class="xs">BIR / OFST / SQS / CQS / RDS / WDS</text>
+  <text x="70" y="326" class="xs">CAP.CMBS 决定是否使用 CMBMSC</text>
+
+  <rect x="54" y="374" width="380" height="90" rx="9" class="host"/>
+  <text x="244" y="400" text-anchor="middle" class="s">驱动分配 I/O SQ 到 CMB</text>
+  <text x="70" y="424" class="xs">pci_alloc_p2pmem(SQ_SIZE)</text>
+  <text x="70" y="446" class="xs">NVMEQ_SQ_CMB 标记；qid != 0</text>
+
+  <rect x="54" y="496" width="380" height="80" rx="9" class="ctrl"/>
+  <text x="244" y="522" text-anchor="middle" class="s">控制器从 CMB 读取 SQE</text>
+  <text x="70" y="546" class="xs">减少 PCIe 主机内存读延迟</text>
+
+  <path d="M244 464 L244 492" class="blue" marker-end="url(#ab)"/>
+  <text x="256" y="482" class="lbl">SQ 条目</text>
+
+  <text x="244" y="612" text-anchor="middle" class="xs">CMB 容量不足时降低 q_depth；</text>
+  <text x="244" y="634" text-anchor="middle" class="xs">低于 64 则放弃 CMB SQ。</text>
+  <text x="244" y="656" text-anchor="middle" class="xs">同时支持 RDS/WDS 时可发布为 P2P 内存。</text>
+
+  <!-- HMB panel -->
+  <rect x="484" y="58" width="432" height="700" rx="14" class="panel"/>
+  <text x="700" y="88" text-anchor="middle" class="t">HMB（Host Memory Buffer）</text>
+  <text x="700" y="110" text-anchor="middle" class="xs">主机把内存借给控制器，通常用于 FTL 映射表</text>
+
+  <rect x="514" y="136" width="372" height="90" rx="9" class="hmb"/>
+  <text x="700" y="162" text-anchor="middle" class="s">Host Memory 段</text>
+  <rect x="532" y="176" width="100" height="36" rx="6" class="host"/>
+  <text x="582" y="199" text-anchor="middle" class="xs">chunk 0</text>
+  <rect x="644" y="176" width="100" height="36" rx="6" class="host"/>
+  <text x="694" y="199" text-anchor="middle" class="xs">chunk 1</text>
+  <rect x="756" y="176" width="112" height="36" rx="6" class="host"/>
+  <text x="812" y="199" text-anchor="middle" class="xs">chunk N</text>
+
+  <rect x="514" y="258" width="372" height="96" rx="9" class="host"/>
+  <text x="700" y="282" text-anchor="middle" class="s">HMB Descriptor 数组</text>
+  <text x="532" y="306" class="xs">addr(8B) + size(4B，4KiB 单位)</text>
+  <text x="532" y="328" class="xs">Set Features FID=0x0D 传递描述符地址/数量</text>
+  <text x="532" y="348" class="xs">dword11 = Enable / Return</text>
+
+  <rect x="514" y="386" width="372" height="100" rx="9" class="ctrl"/>
+  <text x="700" y="412" text-anchor="middle" class="s">控制器</text>
+  <text x="532" y="436" class="xs">HMPRE / HMMIN / HMMINDS / HMMAXD</text>
+  <text x="532" y="458" class="xs">通过 PCIe DMA 访问 HMB</text>
+  <text x="532" y="478" class="xs">用于映射表 / 缓存，降低控制器 DRAM 需求</text>
+
+  <path d="M700 226 L700 254" class="green" marker-end="url(#ag)"/>
+  <path d="M700 354 L700 382" class="green" marker-end="url(#ag)"/>
+  <path d="M700 486 L700 510" class="green" marker-end="url(#ag)"/>
+
+  <rect x="514" y="510" width="372" height="106" rx="9" class="hmb"/>
+  <text x="700" y="536" text-anchor="middle" class="s">分配策略</text>
+  <text x="532" y="560" class="xs">IOMMU 合并 → dma_alloc_noncontiguous 单段</text>
+  <text x="532" y="582" class="xs">否则按 chunk 从大到小分配（≤ MAX_ORDER）</text>
+  <text x="532" y="602" class="xs">段数受 HMMAXD 限制</text>
+
+  <text x="700" y="640" text-anchor="middle" class="xs">max_host_mem_size_mb 默认 128MiB；</text>
+  <text x="700" y="662" text-anchor="middle" class="xs">失败不阻塞控制器工作。</text>
+
+  <!-- SDBB panel -->
+  <rect x="936" y="58" width="440" height="700" rx="14" class="panel"/>
+  <text x="1156" y="88" text-anchor="middle" class="t">Shadow Doorbell Buffer（SDBB）</text>
+  <text x="1156" y="110" text-anchor="middle" class="xs">用主机内存影子 doorbell 减少 MMIO 写</text>
+
+  <rect x="966" y="136" width="380" height="120" rx="9" class="host"/>
+  <text x="1156" y="162" text-anchor="middle" class="s">主机内存</text>
+  <rect x="984" y="178" width="164" height="58" rx="6" class="dbb"/>
+  <text x="1066" y="202" text-anchor="middle" class="xs">doorbell buffer</text>
+  <text x="1066" y="222" text-anchor="middle" class="xs">影子 SQ tail / CQ head</text>
+  <rect x="1164" y="178" width="164" height="58" rx="6" class="dbb"/>
+  <text x="1246" y="202" text-anchor="middle" class="xs">event index buffer</text>
+  <text x="1246" y="222" text-anchor="middle" class="xs">控制器写回 EI</text>
+
+  <rect x="966" y="286" width="380" height="82" rx="9" class="ctrl"/>
+  <text x="1156" y="312" text-anchor="middle" class="s">Doorbell Buffer Config（0x7C）</text>
+  <text x="984" y="336" class="xs">PRP1 = doorbell buffer 基地址</text>
+  <text x="984" y="356" class="xs">PRP2 = event index buffer 基地址</text>
+
+  <path d="M1156 256 L1156 282" class="orange" marker-end="url(#a)"/>
+
+  <rect x="966" y="398" width="380" height="112" rx="9" class="host"/>
+  <text x="1156" y="424" text-anchor="middle" class="s">提交路径</text>
+  <text x="984" y="448" class="xs">1. wmb() 保证 SQ 内容可见</text>
+  <text x="984" y="470" class="xs">2. 写影子 doorbell</text>
+  <text x="984" y="492" class="xs">3. mb() + 读 event index，判断是否需要 MMIO</text>
+
+  <rect x="966" y="540" width="380" height="86" rx="9" class="ctrl"/>
+  <text x="1156" y="566" text-anchor="middle" class="s">控制器</text>
+  <text x="984" y="590" class="xs">更新 event index，表示已消费到该位置</text>
+  <text x="984" y="612" class="xs">驱动据此跳过冗余 MMIO</text>
+
+  <path d="M1156 510 L1156 536" class="orange" marker-end="url(#a)"/>
+  <path d="M1246 242 L1246 282" class="orange" marker-end="url(#a)"/>
+  <path d="M1156 368 L1156 394" class="orange" marker-end="url(#a)"/>
+
+  <text x="1156" y="658" text-anchor="middle" class="xs">需要 OACS.DBBUF_SUPP（bit8）；</text>
+  <text x="1156" y="680" text-anchor="middle" class="xs">配置失败则回退到普通 doorbell。</text>
+
+  <!-- notes -->
+  <rect x="24" y="766" width="1352" height="10" rx="4" fill="#fafafa" stroke="#cfd8dc" stroke-width="1"/>
+</svg>

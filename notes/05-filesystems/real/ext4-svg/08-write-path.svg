@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1200 920" font-family="'Noto Sans CJK SC','Noto Sans CJK TC','Source Han Sans SC','Microsoft YaHei',sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#475569"/>
+    </marker>
+    <marker id="arrowGreen" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#16a34a"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="920" fill="#ffffff"/>
+  <text x="600" y="36" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a">缓冲写路径：延迟分配把“写数据”和“分配磁盘块”拆开</text>
+  <text x="600" y="60" text-anchor="middle" font-size="12" fill="#64748b">上半部分发生在 write(2) 内；下半部分由回写线程或 fsync/sync 触发</text>
+
+  <!-- Phase A -->
+  <rect x="50" y="80" width="1100" height="336" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="70" y="106" font-size="15" font-weight="bold" fill="#0f172a">A. 同步阶段：write(2) 只写页缓存</text>
+
+  <rect x="300" y="122" width="700" height="46" rx="7" fill="#eff6ff" stroke="#60a5fa"/>
+  <text x="650" y="142" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e40af">write(2) → vfs_write() → ext4_file_write_iter()</text>
+  <text x="650" y="159" text-anchor="middle" font-size="10" fill="#2563eb">O_DIRECT 走 ext4_dio_write_iter；否则进入缓冲写</text>
+
+  <line x1="650" y1="168" x2="650" y2="182" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="300" y="184" width="700" height="46" rx="7" fill="#eff6ff" stroke="#60a5fa"/>
+  <text x="650" y="204" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e40af">ext4_buffered_write_iter → ext4_write_checks → generic_perform_write()</text>
+  <text x="650" y="221" text-anchor="middle" font-size="10" fill="#2563eb">持有 inode-&gt;i_rwsem（写锁）；按 folio 循环</text>
+
+  <line x1="650" y1="230" x2="650" y2="244" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="300" y="246" width="700" height="58" rx="7" fill="#fff7ed" stroke="#fb923c"/>
+  <text x="650" y="266" text-anchor="middle" font-size="12" font-weight="bold" fill="#9a3412">ext4_da_write_begin() → ext4_insert_delayed_blocks()</text>
+  <text x="650" y="284" text-anchor="middle" font-size="10" fill="#c2410c">ext4_da_reserve_space() 预留块/簇（i_reserved_data_blocks）+ 在 extent status tree 插入 DELAYED</text>
+  <text x="650" y="299" text-anchor="middle" font-size="10" fill="#c2410c">write_begin_get_folio() 先读入或创建 folio；ext4_da_get_block_prep 逐块建立延迟映射</text>
+
+  <line x1="650" y1="304" x2="650" y2="318" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="300" y="320" width="700" height="46" rx="7" fill="#eff6ff" stroke="#60a5fa"/>
+  <text x="650" y="340" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e40af">copy_folio_from_iter_atomic()：用户数据拷入 folio</text>
+  <text x="650" y="357" text-anchor="middle" font-size="10" fill="#2563eb">此时 bh 处于 BH_Delay / BH_Mapped 的特殊状态，物理块号仍是无效值</text>
+
+  <line x1="650" y1="366" x2="650" y2="380" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="300" y="382" width="700" height="20" rx="7" fill="#f0fdf4" stroke="#4ade80"/>
+  <text x="650" y="397" text-anchor="middle" font-size="11" font-weight="bold" fill="#166534">ext4_da_write_end()：标记 folio 脏 → write(2) 返回</text>
+
+  <!-- A side note -->
+  <rect x="1020" y="122" width="110" height="250" rx="8" fill="#fffbeb" stroke="#fcd34d"/>
+  <text x="1075" y="146" text-anchor="middle" font-size="11" font-weight="bold" fill="#92400e">此刻磁盘</text>
+  <text x="1075" y="166" text-anchor="middle" font-size="10" fill="#78350f">还没有</text>
+  <text x="1075" y="184" text-anchor="middle" font-size="10" fill="#78350f">分配数据块</text>
+  <text x="1075" y="210" text-anchor="middle" font-size="10" fill="#78350f">只有：</text>
+  <text x="1075" y="230" text-anchor="middle" font-size="9" fill="#92400e">脏 folio</text>
+  <text x="1075" y="248" text-anchor="middle" font-size="9" fill="#92400e">预留计数</text>
+  <text x="1075" y="266" text-anchor="middle" font-size="9" fill="#92400e">ES delayed</text>
+  <text x="1075" y="284" text-anchor="middle" font-size="9" fill="#92400e">结点</text>
+
+  <!-- Phase B -->
+  <rect x="50" y="436" width="1100" height="330" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="70" y="462" font-size="15" font-weight="bold" fill="#0f172a">B. 回写阶段：真正分配物理块并提交数据 I/O</text>
+
+  <rect x="300" y="478" width="700" height="46" rx="7" fill="#f5f3ff" stroke="#a78bfa"/>
+  <text x="650" y="498" text-anchor="middle" font-size="12" font-weight="bold" fill="#5b21b6">balance_dirty_pages / kswapd / sync / fsync → ext4_writepages()</text>
+  <text x="650" y="515" text-anchor="middle" font-size="10" fill="#6d28d9">writeback 控制：WB_SYNC_NONE（后台）或 WB_SYNC_ALL（sync/fsync）</text>
+
+  <line x1="650" y1="524" x2="650" y2="538" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="300" y="540" width="700" height="46" rx="7" fill="#f5f3ff" stroke="#a78bfa"/>
+  <text x="650" y="560" text-anchor="middle" font-size="12" font-weight="bold" fill="#5b21b6">ext4_do_writepages → mpage_prepare_extent_to_map()</text>
+  <text x="650" y="577" text-anchor="middle" font-size="10" fill="#6d28d9">扫描脏 folio，收集逻辑连续、状态一致的块，形成 mpd-&gt;map</text>
+
+  <line x1="650" y1="586" x2="650" y2="600" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="300" y="602" width="700" height="58" rx="7" fill="#fef2f2" stroke="#f87171"/>
+  <text x="650" y="622" text-anchor="middle" font-size="12" font-weight="bold" fill="#991b1b">mpage_map_one_extent() → ext4_map_blocks(CREATE | DELALLOC_RESERVE)</text>
+  <text x="650" y="640" text-anchor="middle" font-size="10" fill="#b91c1c">ext4_ext_map_blocks() 查 extent 树 → ext4_mb_new_blocks() 从 mballoc 取块</text>
+  <text x="650" y="655" text-anchor="middle" font-size="10" fill="#b91c1c">ext4_ext_insert_extent() 把新 extent 写回树；必要时分裂叶子或增加深度</text>
+
+  <line x1="650" y1="660" x2="650" y2="674" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="300" y="676" width="700" height="46" rx="7" fill="#f0fdf4" stroke="#4ade80"/>
+  <text x="650" y="696" text-anchor="middle" font-size="12" font-weight="bold" fill="#166534">mpage_submit_folio → ext4_bio_write_folio → submit_bio()</text>
+  <text x="650" y="713" text-anchor="middle" font-size="10" fill="#15803d">把已分配、已映射的 buffer 组成 bio；未初始化 extent 在 I/O 完成后转换</text>
+
+  <!-- B side note -->
+  <rect x="1020" y="478" width="110" height="244" rx="8" fill="#eef2ff" stroke="#a5b4fc"/>
+  <text x="1075" y="502" text-anchor="middle" font-size="11" font-weight="bold" fill="#3730a3">日志事务</text>
+  <text x="1075" y="524" text-anchor="middle" font-size="9" fill="#4338ca">ext4_journal_</text>
+  <text x="1075" y="538" text-anchor="middle" font-size="9" fill="#4338ca">start()</text>
+  <text x="1075" y="560" text-anchor="middle" font-size="9" fill="#4338ca">分配位图</text>
+  <text x="1075" y="574" text-anchor="middle" font-size="9" fill="#4338ca">extent 树</text>
+  <text x="1075" y="588" text-anchor="middle" font-size="9" fill="#4338ca">inode</text>
+  <text x="1075" y="612" text-anchor="middle" font-size="9" fill="#4338ca">ext4_journal_</text>
+  <text x="1075" y="626" text-anchor="middle" font-size="9" fill="#4338ca">stop()</text>
+  <text x="1075" y="650" text-anchor="middle" font-size="9" fill="#3730a3">data=ordered</text>
+  <text x="1075" y="664" text-anchor="middle" font-size="9" fill="#3730a3">还登记 inode</text>
+  <text x="1075" y="678" text-anchor="middle" font-size="9" fill="#3730a3">有序数据范围</text>
+
+  <!-- 底部提交 -->
+  <rect x="50" y="786" width="530" height="104" rx="9" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="66" y="810" font-size="13" font-weight="bold" fill="#166534">数据提交</text>
+  <text x="66" y="832" font-size="10" fill="#15803d">bio → blk-mq → 设备驱动 → 持久介质</text>
+  <text x="66" y="852" font-size="10" fill="#15803d">I/O 完成：folio 清 writeback；延迟分配计数释放</text>
+  <text x="66" y="872" font-size="10" fill="#64748b">失败时通过 wb_err / ext4_error 上报</text>
+
+  <rect x="620" y="786" width="530" height="104" rx="9" fill="#fefce8" stroke="#fde047"/>
+  <text x="636" y="810" font-size="13" font-weight="bold" fill="#854d0e">元数据提交</text>
+  <text x="636" y="832" font-size="10" fill="#a16207">jbd2 事务提交：descriptor + metadata + commit block</text>
+  <text x="636" y="852" font-size="10" fill="#a16207">ordered 模式：数据 I/O 必须先于元数据 commit</text>
+  <text x="636" y="872" font-size="10" fill="#64748b">checkpoint 后，日志空间才可回收</text>
+</svg>

@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1200 900" font-family="'Noto Sans CJK SC','Noto Sans CJK TC','Source Han Sans SC','Microsoft YaHei',sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="900" fill="#ffffff"/>
+  <text x="600" y="36" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a">ext4 挂载流程：从 mount(2) 到可用的根 dentry</text>
+  <text x="600" y="60" text-anchor="middle" font-size="12" fill="#64748b">核心顺序：超级块 → 特性/几何 → 组描述符 → 日志恢复 → 根 inode → 分配器初始化 → 孤儿清理</text>
+
+  <!-- Step 1 -->
+  <rect x="300" y="92" width="600" height="52" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+  <circle cx="324" cy="118" r="14" fill="#2563eb"/>
+  <text x="324" y="123" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">1</text>
+  <text x="350" y="114" font-size="13" font-weight="bold" fill="#1e40af">sys_mount(2) / mount(8)</text>
+  <text x="350" y="133" font-size="10" fill="#2563eb">VFS 解析设备与挂载点，创建 fs_context；调用 get_tree_bdev()</text>
+
+  <line x1="600" y1="144" x2="600" y2="158" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Step 2 -->
+  <rect x="300" y="160" width="600" height="52" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+  <circle cx="324" cy="186" r="14" fill="#2563eb"/>
+  <text x="324" y="191" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">2</text>
+  <text x="350" y="182" font-size="13" font-weight="bold" fill="#1e40af">ext4_get_tree → ext4_fill_super</text>
+  <text x="350" y="201" font-size="10" fill="#2563eb">分配 ext4_sb_info，挂到 sb-&gt;s_fs_info；选项由 ext4_init_fs_context 解析</text>
+
+  <line x1="600" y1="212" x2="600" y2="226" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Step 3 -->
+  <rect x="300" y="228" width="600" height="52" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+  <circle cx="324" cy="254" r="14" fill="#2563eb"/>
+  <text x="324" y="259" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">3</text>
+  <text x="350" y="250" font-size="13" font-weight="bold" fill="#1e40af">ext4_load_super</text>
+  <text x="350" y="269" font-size="10" fill="#2563eb">读字节偏移 1024 的超级块，校验 s_magic = 0xEF53，确定块大小</text>
+
+  <line x1="600" y1="280" x2="600" y2="294" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Step 4 -->
+  <rect x="300" y="296" width="600" height="52" rx="8" fill="#f5f3ff" stroke="#a78bfa"/>
+  <circle cx="324" cy="322" r="14" fill="#7c3aed"/>
+  <text x="324" y="327" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">4</text>
+  <text x="350" y="318" font-size="13" font-weight="bold" fill="#5b21b6">ext4_check_feature_compatibility</text>
+  <text x="350" y="337" font-size="10" fill="#6d28d9">compat / ro_compat 可忽略或只读；未知 incompat 直接拒绝挂载</text>
+
+  <line x1="600" y1="348" x2="600" y2="362" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Step 5 -->
+  <rect x="300" y="364" width="600" height="52" rx="8" fill="#f5f3ff" stroke="#a78bfa"/>
+  <circle cx="324" cy="390" r="14" fill="#7c3aed"/>
+  <text x="324" y="395" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">5</text>
+  <text x="350" y="386" font-size="13" font-weight="bold" fill="#5b21b6">ext4_group_desc_init / check_descriptors</text>
+  <text x="350" y="405" font-size="10" fill="#6d28d9">校验每个组的块位图、inode 位图、inode 表块号与校验和</text>
+
+  <line x1="600" y1="416" x2="600" y2="430" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Step 6 -->
+  <rect x="300" y="432" width="600" height="72" rx="8" fill="#fefce8" stroke="#facc15"/>
+  <circle cx="324" cy="468" r="14" fill="#ca8a04"/>
+  <text x="324" y="473" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">6</text>
+  <text x="350" y="454" font-size="13" font-weight="bold" fill="#854d0e">ext4_load_and_init_journal → jbd2_journal_load</text>
+  <text x="350" y="473" font-size="10" fill="#a16207">打开日志 inode（默认 #8）或外部日志设备；若日志不干净，先重放</text>
+  <text x="350" y="491" font-size="10" fill="#a16207">重放完成后才能信任位图、inode 表与目录内容</text>
+
+  <line x1="600" y1="504" x2="600" y2="518" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Step 7 -->
+  <rect x="300" y="520" width="600" height="52" rx="8" fill="#f0fdf4" stroke="#4ade80"/>
+  <circle cx="324" cy="546" r="14" fill="#16a34a"/>
+  <text x="324" y="551" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">7</text>
+  <text x="350" y="542" font-size="13" font-weight="bold" fill="#166534">ext4_iget(EXT4_ROOT_INO=2) → d_make_root</text>
+  <text x="350" y="561" font-size="10" fill="#15803d">读取根 inode，校验 S_ISDIR / i_blocks / i_size，创建 sb-&gt;s_root</text>
+
+  <line x1="600" y1="572" x2="600" y2="586" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Step 8 -->
+  <rect x="300" y="588" width="600" height="52" rx="8" fill="#f0fdf4" stroke="#4ade80"/>
+  <circle cx="324" cy="614" r="14" fill="#16a34a"/>
+  <text x="324" y="619" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">8</text>
+  <text x="350" y="610" font-size="13" font-weight="bold" fill="#166534">ext4_setup_super / ext4_mb_init</text>
+  <text x="350" y="629" font-size="10" fill="#15803d">写挂载状态；初始化 mballoc、extent 缓存、延迟 inode 表初始化线程</text>
+
+  <line x1="600" y1="640" x2="600" y2="654" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Step 9 -->
+  <rect x="300" y="656" width="600" height="52" rx="8" fill="#fff7ed" stroke="#fb923c"/>
+  <circle cx="324" cy="682" r="14" fill="#ea580c"/>
+  <text x="324" y="687" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">9</text>
+  <text x="350" y="678" font-size="13" font-weight="bold" fill="#9a3412">ext4_orphan_cleanup</text>
+  <text x="350" y="697" font-size="10" fill="#c2410c">处理 s_last_orphan / orphan file：完成崩溃前未完成的删除与截断</text>
+
+  <line x1="600" y1="708" x2="600" y2="722" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Step 10 -->
+  <rect x="300" y="724" width="600" height="52" rx="8" fill="#f0fdf4" stroke="#4ade80"/>
+  <circle cx="324" cy="750" r="14" fill="#16a34a"/>
+  <text x="324" y="755" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">10</text>
+  <text x="350" y="746" font-size="13" font-weight="bold" fill="#166534">ext4_register_li_request / 延迟初始化</text>
+  <text x="350" y="765" font-size="10" fill="#15803d">后台线程按需初始化尚未使用的 inode 表块（lazy_itable_init）</text>
+
+  <line x1="600" y1="776" x2="600" y2="790" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Step 11 -->
+  <rect x="300" y="792" width="600" height="52" rx="8" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
+  <circle cx="324" cy="818" r="14" fill="#059669"/>
+  <text x="324" y="823" text-anchor="middle" font-size="11" font-weight="bold" fill="#ffffff">11</text>
+  <text x="350" y="814" font-size="13" font-weight="bold" fill="#065f46">挂载完成：返回根 dentry</text>
+  <text x="350" y="833" font-size="10" fill="#047857">路径查找从根开始；此后读写才可安全进入 ext4 的映射与分配路径</text>
+
+  <!-- 右侧说明 -->
+  <rect x="930" y="92" width="230" height="120" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="946" y="116" font-size="12" font-weight="bold" fill="#0f172a">关键失败点</text>
+  <text x="946" y="138" font-size="10" fill="#475569">magic 不匹配 → 不是 ext4</text>
+  <text x="946" y="157" font-size="10" fill="#475569">未知 incompat → -EINVAL</text>
+  <text x="946" y="176" font-size="10" fill="#475569">描述符越界 → 拒绝挂载</text>
+  <text x="946" y="195" font-size="10" fill="#475569">日志恢复失败 → 只读或失败</text>
+
+  <rect x="930" y="228" width="230" height="120" rx="8" fill="#fffbeb" stroke="#fcd34d"/>
+  <text x="946" y="252" font-size="12" font-weight="bold" fill="#92400e">为什么根 inode 最后读</text>
+  <text x="946" y="274" font-size="10" fill="#78350f">根目录和普通文件可能被日志</text>
+  <text x="946" y="292" font-size="10" fill="#78350f">中尚未重放的事务修改；必须先</text>
+  <text x="946" y="310" font-size="10" fill="#78350f">完成 recovery，才能读取一致</text>
+  <text x="946" y="328" font-size="10" fill="#78350f">的 inode 与目录内容。</text>
+
+  <rect x="930" y="364" width="230" height="120" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="946" y="388" font-size="12" font-weight="bold" fill="#1e40af">挂载选项影响</text>
+  <text x="946" y="410" font-size="10" fill="#2563eb">noload：不加载日志，仅只读</text>
+  <text x="946" y="428" font-size="10" fill="#2563eb">data=ordered/journal/writeback</text>
+  <text x="946" y="446" font-size="10" fill="#2563eb">nobarrier / discard / noatime</text>
+  <text x="946" y="464" font-size="10" fill="#2563eb">mb_optimize_scan / dioread_nolock</text>
+
+  <text x="300" y="878" font-size="10" fill="#64748b">源码入口：fs/ext4/super.c 的 ext4_init_fs_context()、ext4_fill_super()、ext4_get_tree()；日志加载在 ext4_load_journal()。</text>
+</svg>

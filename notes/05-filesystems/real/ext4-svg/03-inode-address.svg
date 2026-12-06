@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1200 760" font-family="'Noto Sans CJK SC','Noto Sans CJK TC','Source Han Sans SC','Microsoft YaHei',sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="760" fill="#ffffff"/>
+  <text x="600" y="36" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a">inode 号如何变成一个磁盘字节地址</text>
+  <text x="600" y="60" text-anchor="middle" font-size="12" fill="#64748b">示例：ino = 12345，4 KiB 块，s_inodes_per_group = 8192，inode_size = 256 B</text>
+
+  <!-- 左列公式 -->
+  <rect x="60" y="88" width="520" height="62" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+  <text x="78" y="114" font-size="14" font-weight="bold" fill="#1e40af">① 已知 inode 号</text>
+  <text x="78" y="136" font-size="12" fill="#2563eb">ino = 12345</text>
+
+  <rect x="60" y="166" width="520" height="62" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+  <text x="78" y="192" font-size="14" font-weight="bold" fill="#1e40af">② 定位块组</text>
+  <text x="78" y="214" font-size="12" fill="#2563eb">group = (ino - 1) / s_inodes_per_group = 12344 / 8192 = 1</text>
+
+  <rect x="60" y="244" width="520" height="62" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+  <text x="78" y="270" font-size="14" font-weight="bold" fill="#1e40af">③ 组内 inode 索引</text>
+  <text x="78" y="292" font-size="12" fill="#2563eb">index = (ino - 1) % s_inodes_per_group = 12344 % 8192 = 4152</text>
+
+  <rect x="60" y="322" width="520" height="62" rx="8" fill="#f5f3ff" stroke="#a78bfa"/>
+  <text x="78" y="348" font-size="14" font-weight="bold" fill="#5b21b6">④ 查块组描述符</text>
+  <text x="78" y="370" font-size="12" fill="#6d28d9">GD[1].bg_inode_table = 8448（示例块号）</text>
+
+  <rect x="60" y="400" width="520" height="62" rx="8" fill="#f5f3ff" stroke="#a78bfa"/>
+  <text x="78" y="426" font-size="14" font-weight="bold" fill="#5b21b6">⑤ 定位 inode 表内的块</text>
+  <text x="78" y="448" font-size="12" fill="#6d28d9">blk = inode_table + index / inodes_per_block = 8448 + 259 = 8707</text>
+
+  <rect x="60" y="478" width="520" height="62" rx="8" fill="#f5f3ff" stroke="#a78bfa"/>
+  <text x="78" y="504" font-size="14" font-weight="bold" fill="#5b21b6">⑥ 块内字节偏移</text>
+  <text x="78" y="526" font-size="12" fill="#6d28d9">offset = (index % inodes_per_block) × inode_size = 8 × 256 = 2048</text>
+
+  <rect x="60" y="562" width="520" height="62" rx="8" fill="#f0fdf4" stroke="#4ade80"/>
+  <text x="78" y="588" font-size="14" font-weight="bold" fill="#166534">结果</text>
+  <text x="78" y="610" font-size="12" fill="#15803d">inode 12345 位于块 8707 的偏移 2048 处；inodes_per_block = 4096 / 256 = 16</text>
+
+  <text x="60" y="654" font-size="11" fill="#64748b">对应实现：fs/ext4/inode.c 的 __ext4_get_inode_loc()；组号公式见 ext4_get_inode_loc()。</text>
+  <text x="60" y="676" font-size="11" fill="#64748b">inode 号从 1 开始，所以要先减 1；所有 inode 表块由块组描述符给出，而不是隐式顺序。</text>
+
+  <!-- 右侧示意图 -->
+  <text x="640" y="96" font-size="14" font-weight="bold" fill="#0f172a">块组描述符表（GDT）</text>
+  <rect x="640" y="108" width="480" height="70" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+  <rect x="648" y="116" width="150" height="54" rx="4" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="723" y="138" text-anchor="middle" font-size="12" fill="#475569">GD[0]</text>
+  <text x="723" y="156" text-anchor="middle" font-size="10" fill="#64748b">inode_table = 1024</text>
+  <rect x="806" y="116" width="150" height="54" rx="4" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+  <text x="881" y="138" text-anchor="middle" font-size="12" font-weight="bold" fill="#5b21b6">GD[1] ←</text>
+  <text x="881" y="156" text-anchor="middle" font-size="10" fill="#6d28d9">inode_table = 8448</text>
+  <rect x="964" y="116" width="148" height="54" rx="4" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="1038" y="138" text-anchor="middle" font-size="12" fill="#475569">GD[2]</text>
+  <text x="1038" y="156" text-anchor="middle" font-size="10" fill="#64748b">inode_table = ...</text>
+
+  <line x1="881" y1="178" x2="881" y2="208" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <rect x="640" y="216" width="480" height="214" rx="8" fill="#faf5ff" stroke="#c4b5fd"/>
+  <text x="656" y="240" font-size="13" font-weight="bold" fill="#5b21b6">块组 1（group = 1）</text>
+  <text x="656" y="260" font-size="11" fill="#6d28d9">inode 表起始块 = 8448，共 512 块</text>
+
+  <g font-size="9" text-anchor="middle">
+    <rect x="656" y="278" width="46" height="46" fill="#e2e8f0" stroke="#94a3b8"/>
+    <text x="679" y="305" fill="#475569">0</text>
+    <rect x="708" y="278" width="46" height="46" fill="#e2e8f0" stroke="#94a3b8"/>
+    <text x="731" y="305" fill="#475569">1</text>
+    <rect x="760" y="278" width="46" height="46" fill="#e2e8f0" stroke="#94a3b8"/>
+    <text x="783" y="305" fill="#475569">2</text>
+    <text x="832" y="306" font-size="16" fill="#64748b">…</text>
+    <rect x="856" y="278" width="70" height="46" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+    <text x="891" y="298" font-size="10" font-weight="bold" fill="#991b1b">259</text>
+    <text x="891" y="314" font-size="8" fill="#b91c1c">目标块</text>
+    <text x="952" y="306" font-size="16" fill="#64748b">…</text>
+    <rect x="980" y="278" width="46" height="46" fill="#e2e8f0" stroke="#94a3b8"/>
+    <text x="1003" y="305" fill="#475569">511</text>
+  </g>
+
+  <line x1="891" y1="324" x2="891" y2="354" stroke="#dc2626" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+  <text x="656" y="380" font-size="11" fill="#334155">块 8707（组内第 259 块）内部：</text>
+  <g font-size="8" text-anchor="middle">
+    <rect x="656" y="392" width="28" height="26" fill="#fff" stroke="#cbd5e1"/>
+    <text x="670" y="409" fill="#64748b">0</text>
+    <rect x="684" y="392" width="28" height="26" fill="#fff" stroke="#cbd5e1"/>
+    <text x="698" y="409" fill="#64748b">1</text>
+    <rect x="712" y="392" width="28" height="26" fill="#fff" stroke="#cbd5e1"/>
+    <text x="726" y="409" fill="#64748b">2</text>
+    <text x="754" y="410" font-size="12" fill="#64748b">…</text>
+    <rect x="772" y="392" width="28" height="26" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5"/>
+    <text x="786" y="409" font-size="8" font-weight="bold" fill="#991b1b">8</text>
+    <text x="814" y="410" font-size="12" fill="#64748b">…</text>
+    <rect x="830" y="392" width="34" height="26" fill="#fff" stroke="#cbd5e1"/>
+    <text x="847" y="409" fill="#64748b">15</text>
+  </g>
+  <text x="884" y="410" font-size="10" fill="#b91c1c">← offset 2048</text>
+
+  <rect x="640" y="448" width="480" height="250" rx="8" fill="#fffbeb" stroke="#fcd34d"/>
+  <text x="656" y="472" font-size="13" font-weight="bold" fill="#92400e">关键映射关系</text>
+  <text x="656" y="498" font-size="11" fill="#78350f">group = (ino - 1) / s_inodes_per_group</text>
+  <text x="656" y="522" font-size="11" fill="#78350f">index = (ino - 1) % s_inodes_per_group</text>
+  <text x="656" y="546" font-size="11" fill="#78350f">blk = bg_inode_table + index / inodes_per_block</text>
+  <text x="656" y="570" font-size="11" fill="#78350f">off = (index % inodes_per_block) × s_inode_size</text>
+  <text x="656" y="602" font-size="11" fill="#64748b">inodes_per_block = 块大小 / s_inode_size</text>
+  <text x="656" y="626" font-size="11" fill="#64748b">一个 inode 绝不跨块；inode 表在磁盘上连续，</text>
+  <text x="656" y="648" font-size="11" fill="#64748b">但可能被 flex_bg 放在其他块组。</text>
+  <text x="656" y="676" font-size="11" fill="#92400e">inode 号 → 组 → 表块 → 块内偏移</text>
+</svg>

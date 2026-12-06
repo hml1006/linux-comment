@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" font-family="'Noto Sans SC','Microsoft YaHei','PingFang SC',Arial,sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#455a64"/>
+    </marker>
+    <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1565c0"/>
+    </marker>
+    <marker id="arrowRed" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c62828"/>
+    </marker>
+    <style>
+      .host    { fill:#e3f2fd; stroke:#1565c0; }
+      .core    { fill:#e8f5e9; stroke:#2e7d32; }
+      .trans   { fill:#fff3e0; stroke:#ef6c00; }
+      .bus     { fill:#eceff1; stroke:#546e7a; }
+      .ctrl    { fill:#f3e5f5; stroke:#6a1b9a; }
+      .mem     { fill:#fafafa; stroke:#455a64; }
+      .cmb     { fill:#fff8e1; stroke:#f9a825; }
+      .box     { stroke-width:1.8; rx:12; }
+      .t       { font-size:15px; font-weight:700; fill:#263238; }
+      .s       { font-size:12.5px; fill:#37474f; }
+      .xs      { font-size:11px; fill:#546e7a; }
+      .white   { fill:#ffffff; }
+      .line    { stroke:#455a64; stroke-width:1.8; fill:none; }
+      .dash    { stroke:#78909c; stroke-width:1.6; fill:none; stroke-dasharray:7 5; }
+    </style>
+  </defs>
+
+  <text x="600" y="34" text-anchor="middle" class="t" font-size="22">NVMe PCIe Host 驱动分层与数据路径</text>
+
+  <!-- left stack -->
+  <rect x="50" y="60" width="470" height="62" rx="12" class="box host"/>
+  <text x="285" y="86" text-anchor="middle" class="t">应用 / 文件系统</text>
+  <text x="285" y="106" text-anchor="middle" class="s">ext4 / xfs / io_uring / O_DIRECT</text>
+
+  <rect x="50" y="142" width="470" height="72" rx="12" class="box host"/>
+  <text x="285" y="168" text-anchor="middle" class="t">块层 blk-mq</text>
+  <text x="285" y="190" text-anchor="middle" class="s">bio → request → hctx / tag → queue_rq</text>
+
+  <rect x="50" y="234" width="470" height="120" rx="12" class="box core"/>
+  <text x="285" y="260" text-anchor="middle" class="t">nvme-core (core.c / ioctl.c)</text>
+  <text x="285" y="284" text-anchor="middle" class="s">命令构造 · Identify · 状态机 · AEN · 错误处理</text>
+  <text x="285" y="306" text-anchor="middle" class="s">命名空间扫描 · APST · 多路径 · ZNS · PI</text>
+  <text x="285" y="328" text-anchor="middle" class="xs">通过 nvme_ctrl_ops 与 transport 解耦</text>
+
+  <rect x="50" y="374" width="470" height="146" rx="12" class="box trans"/>
+  <text x="285" y="400" text-anchor="middle" class="t">nvme-pci transport (pci.c)</text>
+  <text x="285" y="424" text-anchor="middle" class="s">Admin / I/O 队列 · SQ/CQ · Doorbell · MSI-X</text>
+  <text x="285" y="446" text-anchor="middle" class="s">PRP / SGL · Metadata · CMB · HMB · SDBB</text>
+  <text x="285" y="468" text-anchor="middle" class="s">超时 · 复位 · PCIe AER · suspend/resume</text>
+  <text x="285" y="492" text-anchor="middle" class="xs">BAR0 MMIO + DMA + 中断</text>
+
+  <rect x="50" y="540" width="470" height="54" rx="12" class="box bus"/>
+  <text x="285" y="563" text-anchor="middle" class="t">PCIe Root Complex / Bus</text>
+  <text x="285" y="583" text-anchor="middle" class="s">MMIO · DMA · MSI-X · AER · FLR</text>
+
+  <!-- controller -->
+  <rect x="700" y="150" width="440" height="360" rx="14" class="box ctrl"/>
+  <text x="920" y="180" text-anchor="middle" class="t">NVMe Controller</text>
+  <text x="920" y="202" text-anchor="middle" class="s">BAR0 寄存器 + 队列引擎 + 介质</text>
+
+  <rect x="730" y="220" width="380" height="62" rx="10" class="box mem"/>
+  <text x="920" y="244" text-anchor="middle" class="s">CAP / CC / CSTS / AQA / ASQ / ACQ</text>
+  <text x="920" y="266" text-anchor="middle" class="xs">Doorbell 寄存器 · NSSR · CMB · CRTO</text>
+
+  <rect x="730" y="298" width="180" height="86" rx="10" class="box mem"/>
+  <text x="820" y="322" text-anchor="middle" class="s">Admin SQ/CQ</text>
+  <text x="820" y="344" text-anchor="middle" class="xs">qid 0</text>
+  <text x="820" y="364" text-anchor="middle" class="xs">Identify / Features / AEN</text>
+
+  <rect x="930" y="298" width="180" height="86" rx="10" class="box mem"/>
+  <text x="1020" y="322" text-anchor="middle" class="s">I/O SQ/CQ</text>
+  <text x="1020" y="344" text-anchor="middle" class="xs">qid 1..N</text>
+  <text x="1020" y="364" text-anchor="middle" class="xs">Read / Write / Flush / DSM</text>
+
+  <rect x="730" y="404" width="380" height="76" rx="10" class="box mem"/>
+  <text x="920" y="428" text-anchor="middle" class="s">Flash Translation / Media</text>
+  <text x="920" y="450" text-anchor="middle" class="xs">NAND · FTL · HMB 映射 · 掉电保护</text>
+  <text x="920" y="470" text-anchor="middle" class="xs">P2P DMA / CMB 可被其他设备访问</text>
+
+  <!-- host memory -->
+  <rect x="50" y="626" width="620" height="140" rx="12" class="box mem"/>
+  <text x="360" y="650" text-anchor="middle" class="t">主机内存（DMA 一致内存）</text>
+  <rect x="75" y="666" width="175" height="76" rx="9" class="box host"/>
+  <text x="162" y="690" text-anchor="middle" class="s">SQ / CQ</text>
+  <text x="162" y="710" text-anchor="middle" class="xs">SQE 64B / CQE 16B</text>
+  <text x="162" y="728" text-anchor="middle" class="xs">phase bit · head/tail</text>
+  <rect x="265" y="666" width="175" height="76" rx="9" class="box host"/>
+  <text x="352" y="690" text-anchor="middle" class="s">PRP List / SGL</text>
+  <text x="352" y="710" text-anchor="middle" class="xs">descriptor dma_pool</text>
+  <text x="352" y="728" text-anchor="middle" class="xs">per-NUMA 缓存</text>
+  <rect x="455" y="666" width="190" height="76" rx="9" class="box host"/>
+  <text x="550" y="690" text-anchor="middle" class="s">数据缓冲区</text>
+  <text x="550" y="710" text-anchor="middle" class="xs">bio_vec / integrity</text>
+  <text x="550" y="728" text-anchor="middle" class="xs">HMB / SDBB</text>
+
+  <rect x="700" y="626" width="440" height="140" rx="12" class="box cmb"/>
+  <text x="920" y="650" text-anchor="middle" class="t">CMB（Controller Memory Buffer）</text>
+  <text x="920" y="674" text-anchor="middle" class="s">位于 BAR 内的一段控制器内存</text>
+  <text x="920" y="696" text-anchor="middle" class="xs">可存放 I/O SQ（use_cmb_sqes）</text>
+  <text x="920" y="716" text-anchor="middle" class="xs">可发布为 P2P DMA 资源</text>
+  <text x="920" y="738" text-anchor="middle" class="xs">CMBLOC / CMBSZ / CMBMSC</text>
+
+  <!-- arrows left stack -->
+  <path d="M285 122 L285 138" class="line" marker-end="url(#arrow)"/>
+  <path d="M285 214 L285 230" class="line" marker-end="url(#arrow)"/>
+  <path d="M285 354 L285 370" class="line" marker-end="url(#arrow)"/>
+  <path d="M285 520 L285 536" class="line" marker-end="url(#arrow)"/>
+
+  <!-- transport to pci bus -->
+  <path d="M520 447 L620 447 L620 567 L524 567" class="line" marker-end="url(#arrow)"/>
+  <!-- pci to controller -->
+  <path d="M520 567 L660 567 L660 470 L696 470" class="line" marker-end="url(#arrow)"/>
+  <text x="590" y="455" text-anchor="middle" class="xs">MMIO</text>
+  <text x="590" y="556" text-anchor="middle" class="xs">DMA / MSI-X</text>
+
+  <!-- controller to host memory -->
+  <path d="M700 470 L670 470 L670 704 L674 704" class="line" marker-end="url(#arrow)"/>
+
+  <!-- controller to host memory data path -->
+  <path d="M700 520 L640 520 L640 704 L646 704" class="dash" marker-end="url(#arrowBlue)" stroke="#1565c0"/>
+
+  <!-- CMB to controller -->
+  <path d="M920 626 L920 514" class="line" marker-end="url(#arrow)"/>
+  <text x="930" y="580" class="xs">SQ 条目 / P2P</text>
+
+  <!-- interrupt to transport -->
+  <path d="M700 430 L524 430" class="line" marker-end="url(#arrowRed)" stroke="#c62828"/>
+  <text x="612" y="420" text-anchor="middle" class="xs" fill="#c62828">MSI-X → nvme_irq</text>
+
+  <!-- legend -->
+  <text x="60" y="790" class="xs">说明：实线表示控制/MMIO 路径，虚线表示 DMA 数据路径；控制器通过 DMA 读取 SQ、写 CQE，并通过 PRP/SGL 访问主机数据缓冲区。</text>
+</svg>

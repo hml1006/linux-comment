@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1200 800" font-family="'Noto Sans CJK SC','Noto Sans CJK TC','Source Han Sans SC','Microsoft YaHei',sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="800" fill="#ffffff"/>
+  <text x="600" y="36" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a">ext4 整体架构：从系统调用到磁盘</text>
+  <text x="600" y="60" text-anchor="middle" font-size="12" fill="#64748b">Linux 7.2 · fs/ext4 · 内存对象、日志与持久化布局的分层关系</text>
+
+  <!-- 用户态 -->
+  <rect x="60" y="82" width="1080" height="62" rx="10" fill="#f0f9ff" stroke="#7dd3fc"/>
+  <text x="82" y="108" font-size="14" font-weight="bold" fill="#0369a1">用户态</text>
+  <text x="82" y="127" font-size="11" fill="#0284c7">syscall</text>
+  <rect x="190" y="96" width="220" height="34" rx="6" fill="#e0f2fe" stroke="#38bdf8"/>
+  <text x="300" y="118" text-anchor="middle" font-size="13" fill="#075985">write() / read() / fsync()</text>
+  <rect x="425" y="96" width="190" height="34" rx="6" fill="#e0f2fe" stroke="#38bdf8"/>
+  <text x="520" y="118" text-anchor="middle" font-size="13" fill="#075985">mmap() / fallocate()</text>
+  <rect x="630" y="96" width="180" height="34" rx="6" fill="#e0f2fe" stroke="#38bdf8"/>
+  <text x="720" y="118" text-anchor="middle" font-size="13" fill="#075985">mount() / umount()</text>
+  <rect x="825" y="96" width="190" height="34" rx="6" fill="#e0f2fe" stroke="#38bdf8"/>
+  <text x="920" y="118" text-anchor="middle" font-size="13" fill="#075985">ioctl() / fiemap</text>
+
+  <line x1="600" y1="146" x2="600" y2="168" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- VFS -->
+  <rect x="60" y="172" width="1080" height="88" rx="10" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <text x="82" y="202" font-size="14" font-weight="bold" fill="#6d28d9">VFS</text>
+  <text x="82" y="221" font-size="11" fill="#7c3aed">抽象层</text>
+  <rect x="180" y="188" width="220" height="56" rx="6" fill="#ede9fe" stroke="#a78bfa"/>
+  <text x="290" y="210" text-anchor="middle" font-size="12" fill="#5b21b6">file_operations</text>
+  <text x="290" y="229" text-anchor="middle" font-size="11" fill="#6d28d9">read_iter / write_iter</text>
+  <rect x="415" y="188" width="220" height="56" rx="6" fill="#ede9fe" stroke="#a78bfa"/>
+  <text x="525" y="210" text-anchor="middle" font-size="12" fill="#5b21b6">inode_operations</text>
+  <text x="525" y="229" text-anchor="middle" font-size="11" fill="#6d28d9">lookup / create / mkdir</text>
+  <rect x="650" y="188" width="240" height="56" rx="6" fill="#ede9fe" stroke="#a78bfa"/>
+  <text x="770" y="210" text-anchor="middle" font-size="12" fill="#5b21b6">address_space</text>
+  <text x="770" y="229" text-anchor="middle" font-size="11" fill="#6d28d9">页缓存 read_folio / writepages</text>
+  <rect x="905" y="188" width="200" height="56" rx="6" fill="#ede9fe" stroke="#a78bfa"/>
+  <text x="1005" y="210" text-anchor="middle" font-size="12" fill="#5b21b6">super_block / dentry</text>
+  <text x="1005" y="229" text-anchor="middle" font-size="11" fill="#6d28d9">挂载实例 / 目录项缓存</text>
+
+  <line x1="600" y1="260" x2="600" y2="284" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- ext4 -->
+  <rect x="60" y="288" width="1080" height="200" rx="10" fill="#fff7ed" stroke="#fdba74"/>
+  <text x="82" y="312" font-size="15" font-weight="bold" fill="#9a3412">ext4 核心</text>
+  <text x="160" y="312" font-size="11" fill="#c2410c">fs/ext4</text>
+
+  <rect x="78" y="324" width="196" height="96" rx="8" fill="#ffedd5" stroke="#fb923c"/>
+  <text x="176" y="348" text-anchor="middle" font-size="13" font-weight="bold" fill="#9a3412">文件与 inode</text>
+  <text x="176" y="370" text-anchor="middle" font-size="11" fill="#c2410c">file.c · inode.c</text>
+  <text x="176" y="389" text-anchor="middle" font-size="11" fill="#c2410c">read/write · truncate</text>
+  <text x="176" y="407" text-anchor="middle" font-size="11" fill="#c2410c">delalloc · writepages</text>
+
+  <rect x="286" y="324" width="196" height="96" rx="8" fill="#ffedd5" stroke="#fb923c"/>
+  <text x="384" y="348" text-anchor="middle" font-size="13" font-weight="bold" fill="#9a3412">目录与命名</text>
+  <text x="384" y="370" text-anchor="middle" font-size="11" fill="#c2410c">namei.c · dir.c</text>
+  <text x="384" y="389" text-anchor="middle" font-size="11" fill="#c2410c">lookup · create · unlink</text>
+  <text x="384" y="407" text-anchor="middle" font-size="11" fill="#c2410c">线性目录 · htree</text>
+
+  <rect x="494" y="324" width="196" height="96" rx="8" fill="#ffedd5" stroke="#fb923c"/>
+  <text x="592" y="348" text-anchor="middle" font-size="13" font-weight="bold" fill="#9a3412">映射与 extent</text>
+  <text x="592" y="370" text-anchor="middle" font-size="11" fill="#c2410c">extents.c</text>
+  <text x="592" y="389" text-anchor="middle" font-size="11" fill="#c2410c">extents_status.c</text>
+  <text x="592" y="407" text-anchor="middle" font-size="11" fill="#c2410c">逻辑块 → 物理块</text>
+
+  <rect x="702" y="324" width="196" height="96" rx="8" fill="#ffedd5" stroke="#fb923c"/>
+  <text x="800" y="348" text-anchor="middle" font-size="13" font-weight="bold" fill="#9a3412">空间分配</text>
+  <text x="800" y="370" text-anchor="middle" font-size="11" fill="#c2410c">mballoc.c · ialloc.c</text>
+  <text x="800" y="389" text-anchor="middle" font-size="11" fill="#c2410c">balloc.c</text>
+  <text x="800" y="407" text-anchor="middle" font-size="11" fill="#c2410c">buddy · 预分配 · Orlov</text>
+
+  <rect x="910" y="324" width="196" height="96" rx="8" fill="#ffedd5" stroke="#fb923c"/>
+  <text x="1008" y="348" text-anchor="middle" font-size="13" font-weight="bold" fill="#9a3412">一致性与日志</text>
+  <text x="1008" y="370" text-anchor="middle" font-size="11" fill="#c2410c">ext4_jbd2.c · orphan.c</text>
+  <text x="1008" y="389" text-anchor="middle" font-size="11" fill="#c2410c">fsync.c · fast_commit.c</text>
+  <text x="1008" y="407" text-anchor="middle" font-size="11" fill="#c2410c">事务 · 孤儿 · 恢复</text>
+
+  <rect x="78" y="436" width="1028" height="36" rx="6" fill="#ffffff" stroke="#fdba74" stroke-dasharray="4 3"/>
+  <text x="592" y="459" text-anchor="middle" font-size="12" fill="#9a3412">页缓存 / buffer_head / folio：文件数据与元数据都先进入内存缓存，再由回写路径落盘</text>
+
+  <line x1="600" y1="488" x2="600" y2="508" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- jbd2 -->
+  <rect x="60" y="512" width="1080" height="82" rx="10" fill="#fefce8" stroke="#fde047"/>
+  <text x="82" y="540" font-size="14" font-weight="bold" fill="#a16207">jbd2</text>
+  <text x="82" y="559" font-size="11" fill="#ca8a04">日志层</text>
+  <rect x="180" y="526" width="170" height="52" rx="6" fill="#fef9c3" stroke="#facc15"/>
+  <text x="265" y="547" text-anchor="middle" font-size="12" fill="#854d0e">transaction</text>
+  <text x="265" y="565" text-anchor="middle" font-size="10" fill="#a16207">句柄 / 信用</text>
+  <rect x="362" y="526" width="160" height="52" rx="6" fill="#fef9c3" stroke="#facc15"/>
+  <text x="442" y="547" text-anchor="middle" font-size="12" fill="#854d0e">commit</text>
+  <text x="442" y="565" text-anchor="middle" font-size="10" fill="#a16207">提交事务</text>
+  <rect x="534" y="526" width="160" height="52" rx="6" fill="#fef9c3" stroke="#facc15"/>
+  <text x="614" y="547" text-anchor="middle" font-size="12" fill="#854d0e">checkpoint</text>
+  <text x="614" y="565" text-anchor="middle" font-size="10" fill="#a16207">回写归属块</text>
+  <rect x="706" y="526" width="160" height="52" rx="6" fill="#fef9c3" stroke="#facc15"/>
+  <text x="786" y="547" text-anchor="middle" font-size="12" fill="#854d0e">recovery</text>
+  <text x="786" y="565" text-anchor="middle" font-size="10" fill="#a16207">崩溃重放</text>
+  <rect x="878" y="526" width="220" height="52" rx="6" fill="#fef9c3" stroke="#facc15"/>
+  <text x="988" y="547" text-anchor="middle" font-size="12" fill="#854d0e">revoke · fast commit</text>
+  <text x="988" y="565" text-anchor="middle" font-size="10" fill="#a16207">撤销记录 / 快速提交</text>
+
+  <line x1="600" y1="594" x2="600" y2="620" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- block layer -->
+  <rect x="60" y="626" width="1080" height="70" rx="10" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="82" y="652" font-size="14" font-weight="bold" fill="#15803d">块 I/O 层</text>
+  <text x="82" y="671" font-size="11" fill="#16a34a">block layer</text>
+  <rect x="180" y="638" width="210" height="44" rx="6" fill="#dcfce7" stroke="#4ade80"/>
+  <text x="285" y="665" text-anchor="middle" font-size="12" fill="#166534">buffer_head / bio</text>
+  <rect x="402" y="638" width="220" height="44" rx="6" fill="#dcfce7" stroke="#4ade80"/>
+  <text x="512" y="665" text-anchor="middle" font-size="12" fill="#166534">blk-mq / I/O 调度</text>
+  <rect x="634" y="638" width="230" height="44" rx="6" fill="#dcfce7" stroke="#4ade80"/>
+  <text x="749" y="665" text-anchor="middle" font-size="12" fill="#166534">设备驱动 (NVMe / virtio / SCSI)</text>
+  <rect x="876" y="638" width="230" height="44" rx="6" fill="#dcfce7" stroke="#4ade80"/>
+  <text x="991" y="665" text-anchor="middle" font-size="12" fill="#166534">块设备 / 持久介质</text>
+
+  <line x1="600" y1="698" x2="600" y2="720" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- disk -->
+  <rect x="60" y="726" width="1080" height="56" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="82" y="759" font-size="13" font-weight="bold" fill="#334155">磁盘</text>
+  <rect x="180" y="736" width="145" height="36" rx="5" fill="#e2e8f0" stroke="#94a3b8"/>
+  <text x="252" y="759" text-anchor="middle" font-size="11" fill="#334155">超级块</text>
+  <rect x="335" y="736" width="150" height="36" rx="5" fill="#e2e8f0" stroke="#94a3b8"/>
+  <text x="410" y="759" text-anchor="middle" font-size="11" fill="#334155">块组描述符</text>
+  <rect x="495" y="736" width="145" height="36" rx="5" fill="#e2e8f0" stroke="#94a3b8"/>
+  <text x="567" y="759" text-anchor="middle" font-size="11" fill="#334155">块 / inode 位图</text>
+  <rect x="650" y="736" width="150" height="36" rx="5" fill="#e2e8f0" stroke="#94a3b8"/>
+  <text x="725" y="759" text-anchor="middle" font-size="11" fill="#334155">inode 表</text>
+  <rect x="810" y="736" width="145" height="36" rx="5" fill="#e2e8f0" stroke="#94a3b8"/>
+  <text x="882" y="759" text-anchor="middle" font-size="11" fill="#334155">extent / htree</text>
+  <rect x="965" y="736" width="140" height="36" rx="5" fill="#e2e8f0" stroke="#94a3b8"/>
+  <text x="1035" y="759" text-anchor="middle" font-size="11" fill="#334155">文件数据块</text>
+</svg>

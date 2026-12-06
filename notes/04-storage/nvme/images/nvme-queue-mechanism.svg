@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 1200 780" font-family="'Noto Sans SC','Microsoft YaHei','PingFang SC',Arial,sans-serif">
+  <defs>
+    <marker id="a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#455a64"/>
+    </marker>
+    <marker id="ab" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1565c0"/>
+    </marker>
+    <marker id="ar" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c62828"/>
+    </marker>
+    <style>
+      .slot    { fill:#f5f5f5; stroke:#90a4ae; stroke-width:1.4; }
+      .slotNew { fill:#c8e6c9; stroke:#2e7d32; stroke-width:2; }
+      .slotCqe { fill:#bbdefb; stroke:#1565c0; stroke-width:2; }
+      .ctrl    { fill:#f3e5f5; stroke:#6a1b9a; stroke-width:1.8; }
+      .host    { fill:#e3f2fd; stroke:#1565c0; stroke-width:1.8; }
+      .panel   { fill:#ffffff; stroke:#cfd8dc; stroke-width:1.5; }
+      .t       { font-size:15px; font-weight:700; fill:#263238; }
+      .s       { font-size:12.5px; fill:#37474f; }
+      .xs      { font-size:11px; fill:#546e7a; }
+      .line    { stroke:#455a64; stroke-width:1.8; fill:none; }
+      .blue    { stroke:#1565c0; stroke-width:1.8; fill:none; }
+      .red     { stroke:#c62828; stroke-width:1.8; fill:none; }
+      .lbl     { font-size:11.5px; fill:#455a64; }
+      .lblBlue { font-size:11.5px; fill:#1565c0; }
+      .lblRed  { font-size:11.5px; fill:#c62828; }
+    </style>
+  </defs>
+
+  <text x="600" y="32" text-anchor="middle" class="t" font-size="22">SQ / CQ 环形队列与 Doorbell 交互</text>
+  <text x="600" y="56" text-anchor="middle" class="s">q_depth = 8（示例）；所有索引 0-based；CQ 用 phase bit 判断新条目</text>
+
+  <!-- SQ panel -->
+  <rect x="45" y="82" width="300" height="500" rx="12" class="panel"/>
+  <text x="195" y="110" text-anchor="middle" class="t">Submission Queue (SQ)</text>
+  <text x="195" y="132" text-anchor="middle" class="xs">主机写 SQE，更新 sq_tail</text>
+
+  <g>
+    <rect x="85" y="150" width="220" height="40" rx="5" class="slot"/><text x="195" y="175" text-anchor="middle" class="s">0</text>
+    <rect x="85" y="194" width="220" height="40" rx="5" class="slot"/><text x="195" y="219" text-anchor="middle" class="s">1</text>
+    <rect x="85" y="238" width="220" height="40" rx="5" class="slot"/><text x="195" y="263" text-anchor="middle" class="s">2  ← SQ head（控制器已消费）</text>
+    <rect x="85" y="282" width="220" height="40" rx="5" class="slot"/><text x="195" y="307" text-anchor="middle" class="s">3</text>
+    <rect x="85" y="326" width="220" height="40" rx="5" class="slot"/><text x="195" y="351" text-anchor="middle" class="s">4</text>
+    <rect x="85" y="370" width="220" height="40" rx="5" class="slotNew"/><text x="195" y="395" text-anchor="middle" class="s">5  ← sq_tail（下一个写位置）</text>
+    <rect x="85" y="414" width="220" height="40" rx="5" class="slot"/><text x="195" y="439" text-anchor="middle" class="s">6</text>
+    <rect x="85" y="458" width="220" height="40" rx="5" class="slot"/><text x="195" y="483" text-anchor="middle" class="s">7</text>
+  </g>
+
+  <text x="195" y="530" text-anchor="middle" class="xs">写满前必须保留空槽；tail 回绕到 0</text>
+  <text x="195" y="552" text-anchor="middle" class="xs">SQE 64B（或 Apple 128B）</text>
+
+  <!-- Controller panel -->
+  <rect x="415" y="120" width="360" height="420" rx="12" class="ctrl"/>
+  <text x="595" y="150" text-anchor="middle" class="t">NVMe Controller</text>
+  <text x="595" y="174" text-anchor="middle" class="s">队列引擎</text>
+
+  <rect x="450" y="200" width="290" height="70" rx="9" class="panel"/>
+  <text x="595" y="226" text-anchor="middle" class="s">SQ 头指针（内部）</text>
+  <text x="595" y="248" text-anchor="middle" class="xs">通过 CQE 的 sq_head 返回</text>
+
+  <rect x="450" y="292" width="290" height="70" rx="9" class="panel"/>
+  <text x="595" y="318" text-anchor="middle" class="s">命令执行</text>
+  <text x="595" y="340" text-anchor="middle" class="xs">Read / Write / Admin</text>
+
+  <rect x="450" y="384" width="290" height="70" rx="9" class="panel"/>
+  <text x="595" y="410" text-anchor="middle" class="s">CQ 尾指针（内部）</text>
+  <text x="595" y="432" text-anchor="middle" class="xs">写 16B CQE</text>
+
+  <text x="595" y="490" text-anchor="middle" class="xs">DMA 读取 SQ · DMA 写入 CQ</text>
+  <text x="595" y="512" text-anchor="middle" class="xs">CQE 的 phase bit 初始为 1</text>
+
+  <!-- CQ panel -->
+  <rect x="855" y="82" width="300" height="500" rx="12" class="panel"/>
+  <text x="1005" y="110" text-anchor="middle" class="t">Completion Queue (CQ)</text>
+  <text x="1005" y="132" text-anchor="middle" class="xs">控制器写 CQE；主机读并回收</text>
+
+  <g>
+    <rect x="895" y="150" width="220" height="40" rx="5" class="slot"/><text x="1005" y="175" text-anchor="middle" class="s">0</text>
+    <rect x="895" y="194" width="220" height="40" rx="5" class="slot"/><text x="1005" y="219" text-anchor="middle" class="s">1</text>
+    <rect x="895" y="238" width="220" height="40" rx="5" class="slot"/><text x="1005" y="263" text-anchor="middle" class="s">2</text>
+    <rect x="895" y="282" width="220" height="40" rx="5" class="slotCqe"/><text x="1005" y="307" text-anchor="middle" class="s">3  ← cq_head（待处理）</text>
+    <rect x="895" y="326" width="220" height="40" rx="5" class="slot"/><text x="1005" y="351" text-anchor="middle" class="s">4</text>
+    <rect x="895" y="370" width="220" height="40" rx="5" class="slot"/><text x="1005" y="395" text-anchor="middle" class="s">5</text>
+    <rect x="895" y="414" width="220" height="40" rx="5" class="slot"/><text x="1005" y="439" text-anchor="middle" class="s">6</text>
+    <rect x="895" y="458" width="220" height="40" rx="5" class="slot"/><text x="1005" y="483" text-anchor="middle" class="s">7</text>
+  </g>
+
+  <text x="1005" y="530" text-anchor="middle" class="xs">CQE：command_id / status / sq_head</text>
+  <text x="1005" y="552" text-anchor="middle" class="xs">phase 与 cq_phase 相同 → 新条目</text>
+  <text x="1005" y="622" text-anchor="middle" class="lbl">6 主机读 CQE → 完成请求</text>
+
+  <!-- flow arrows -->
+  <path d="M305 390 L410 390" class="line" marker-end="url(#a)"/>
+  <text x="357" y="380" text-anchor="middle" class="lbl">1 写 SQE</text>
+
+  <path d="M305 480 L350 480 L350 360 L410 360" class="line" marker-end="url(#a)"/>
+  <text x="350" y="510" text-anchor="middle" class="lbl">2 SQ tail doorbell</text>
+
+  <path d="M410 250 L305 250" class="blue" marker-end="url(#ab)"/>
+  <text x="357" y="240" text-anchor="middle" class="lblBlue">3 DMA 读 SQ</text>
+
+  <path d="M305 250 L305 200 L410 200" class="red" marker-end="url(#ar)"/>
+  <text x="350" y="190" text-anchor="middle" class="lblRed">sq_head 回报</text>
+
+  <path d="M775 420 L855 420" class="blue" marker-end="url(#ab)"/>
+  <text x="815" y="410" text-anchor="middle" class="lblBlue">4 写 CQE</text>
+
+  <rect x="510" y="74" width="170" height="30" rx="15" fill="#ffebee" stroke="#c62828" stroke-width="1.5"/>
+  <text x="595" y="94" text-anchor="middle" class="lblRed">5 MSI-X → 主机 CPU</text>
+  <path d="M595 120 L595 106" class="red" marker-end="url(#ar)"/>
+
+  <path d="M1005 510 L1005 600 L595 600 L595 545" class="line" marker-end="url(#a)"/>
+  <text x="800" y="625" text-anchor="middle" class="lbl">7 CQ head doorbell（回收槽位）</text>
+
+  <!-- legend -->
+  <rect x="45" y="660" width="1110" height="90" rx="10" class="panel"/>
+  <text x="65" y="686" class="t">关键规则</text>
+  <text x="65" y="710" class="s">• SQ tail 由主机维护，CQ head 由主机维护；SQ head 与 CQ tail 由控制器维护。</text>
+  <text x="65" y="732" class="s">• CQ phase bit 每回绕一次翻转；驱动初始化 cq_phase=1，读取 status bit0 比较。</text>
+  <text x="65" y="754" class="s">• 写 doorbell 前必须完成 SQ/CQ 内存写入并加内存屏障；CQ head doorbell 仅在收到 CQE 后写。</text>
+</svg>

@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1200 780" font-family="'Noto Sans CJK SC','Source Han Sans SC','Microsoft YaHei',sans-serif">
+  <defs>
+    <marker id="a-gray" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
+    </marker>
+    <marker id="a-blue" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#2563eb"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="780" fill="#ffffff"/>
+  <text x="600" y="36" text-anchor="middle" font-size="23" font-weight="bold" fill="#0f172a">PCIe 拓扑与协议分层</text>
+  <text x="600" y="62" text-anchor="middle" font-size="12.5" fill="#64748b">点对点 Link、Switch 内部虚拟总线，以及 Transaction / Data Link / Physical 三层</text>
+
+  <!-- topology -->
+  <rect x="30" y="90" width="560" height="660" rx="14" fill="#eff6ff" stroke="#93c5fd"/>
+  <rect x="30" y="90" width="560" height="42" rx="12" fill="#2563eb"/>
+  <text x="310" y="117" text-anchor="middle" font-size="16" font-weight="bold" fill="#ffffff">拓扑：RC、Switch、Endpoint</text>
+
+  <rect x="90" y="150" width="440" height="62" rx="9" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="310" y="176" text-anchor="middle" font-size="13.5" font-weight="bold" fill="#1e3a8a">Root Complex（RC）</text>
+  <text x="310" y="197" text-anchor="middle" font-size="10.8" fill="#2563eb">CPU / Memory ↔ PCIe 拓扑；产生配置/内存/消息 TLP</text>
+
+  <line x1="310" y1="212" x2="310" y2="242" stroke="#2563eb" stroke-width="2.2" marker-end="url(#a-blue)"/>
+
+  <rect x="150" y="244" width="320" height="48" rx="8" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="310" y="266" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#1e3a8a">Root Port</text>
+  <text x="310" y="284" text-anchor="middle" font-size="10.3" fill="#2563eb">BDF 0000:00:xx.x · Link ×N</text>
+
+  <line x1="310" y1="292" x2="310" y2="320" stroke="#2563eb" stroke-width="2.2" marker-end="url(#a-blue)"/>
+
+  <rect x="110" y="322" width="400" height="188" rx="10" fill="#f5f3ff" stroke="#a78bfa"/>
+  <text x="310" y="346" text-anchor="middle" font-size="13" font-weight="bold" fill="#5b21b6">PCIe Switch</text>
+  <rect x="150" y="360" width="320" height="42" rx="7" fill="#ede9fe" stroke="#8b5cf6"/>
+  <text x="310" y="386" text-anchor="middle" font-size="11.5" fill="#5b21b6">Upstream Port（面向 RC）</text>
+
+  <rect x="140" y="416" width="340" height="26" rx="5" fill="#ffffff" stroke="#c4b5fd"/>
+  <text x="310" y="434" text-anchor="middle" font-size="10.3" fill="#6d28d9">内部虚拟 PCI 总线</text>
+
+  <rect x="150" y="456" width="94" height="40" rx="6" fill="#ede9fe" stroke="#8b5cf6"/>
+  <text x="197" y="480" text-anchor="middle" font-size="10.8" fill="#5b21b6">Downstream 1</text>
+  <rect x="263" y="456" width="94" height="40" rx="6" fill="#ede9fe" stroke="#8b5cf6"/>
+  <text x="310" y="480" text-anchor="middle" font-size="10.8" fill="#5b21b6">Downstream 2</text>
+  <rect x="376" y="456" width="94" height="40" rx="6" fill="#ede9fe" stroke="#8b5cf6"/>
+  <text x="423" y="480" text-anchor="middle" font-size="10.8" fill="#5b21b6">Downstream 3</text>
+
+  <line x1="197" y1="496" x2="197" y2="530" stroke="#475569" stroke-width="1.8" marker-end="url(#a-gray)"/>
+  <line x1="310" y1="496" x2="310" y2="530" stroke="#475569" stroke-width="1.8" marker-end="url(#a-gray)"/>
+  <line x1="423" y1="496" x2="423" y2="530" stroke="#475569" stroke-width="1.8" marker-end="url(#a-gray)"/>
+
+  <rect x="140" y="532" width="114" height="46" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="197" y="552" text-anchor="middle" font-size="10.8" font-weight="bold" fill="#1e3a8a">Endpoint</text>
+  <text x="197" y="569" text-anchor="middle" font-size="9.8" fill="#475569">BDF 01:00.0</text>
+  <rect x="253" y="532" width="114" height="46" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="310" y="552" text-anchor="middle" font-size="10.8" font-weight="bold" fill="#1e3a8a">Endpoint</text>
+  <text x="310" y="569" text-anchor="middle" font-size="9.8" fill="#475569">BDF 02:00.0</text>
+  <rect x="366" y="532" width="114" height="46" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="423" y="552" text-anchor="middle" font-size="10.8" font-weight="bold" fill="#1e3a8a">Endpoint</text>
+  <text x="423" y="569" text-anchor="middle" font-size="9.8" fill="#475569">BDF 03:00.0</text>
+
+  <rect x="60" y="616" width="500" height="104" rx="9" fill="#ffffff" stroke="#93c5fd" stroke-dasharray="4 3"/>
+  <text x="74" y="640" font-size="11.3" font-weight="bold" fill="#1e40af">软件视角</text>
+  <text x="74" y="661" font-size="10.5" fill="#1e3a8a">· Switch = 一个 Upstream + 多个 Downstream 的桥树</text>
+  <text x="74" y="680" font-size="10.5" fill="#1e3a8a">· 每个 Function 都有独立 BDF 和 4KB 配置空间</text>
+  <text x="74" y="699" font-size="10.5" fill="#1e3a8a">· Link 是点对点，Lane 宽度 ×1/×2/×4/×8/×16</text>
+
+  <!-- layers -->
+  <rect x="620" y="90" width="550" height="410" rx="14" fill="#ecfdf5" stroke="#6ee7b7"/>
+  <rect x="620" y="90" width="550" height="42" rx="12" fill="#059669"/>
+  <text x="895" y="117" text-anchor="middle" font-size="16" font-weight="bold" fill="#ffffff">协议分层</text>
+
+  <rect x="670" y="150" width="450" height="88" rx="9" fill="#d1fae5" stroke="#34d399"/>
+  <text x="895" y="176" text-anchor="middle" font-size="14" font-weight="bold" fill="#065f46">Transaction Layer</text>
+  <text x="895" y="198" text-anchor="middle" font-size="10.8" fill="#047857">TLP 组装/解析 · 地址/ID 路由 · 排序 · Credit · 配置/消息事务</text>
+  <text x="895" y="217" text-anchor="middle" font-size="10.3" fill="#475569">Linux 配置这一层的行为：BAR、桥窗口、MPS/MRRS</text>
+
+  <line x1="895" y1="238" x2="895" y2="262" stroke="#475569" stroke-width="1.8" marker-end="url(#a-gray)"/>
+
+  <rect x="670" y="264" width="450" height="88" rx="9" fill="#d1fae5" stroke="#34d399"/>
+  <text x="895" y="290" text-anchor="middle" font-size="14" font-weight="bold" fill="#065f46">Data Link Layer</text>
+  <text x="895" y="312" text-anchor="middle" font-size="10.8" fill="#047857">DLLP · 序列号 · LCRC · Ack/Nak · 重传 · 流控信用初始化</text>
+  <text x="895" y="331" text-anchor="middle" font-size="10.3" fill="#475569">由硬件实现，Linux 通过 AER/DPC 观察错误</text>
+
+  <line x1="895" y1="352" x2="895" y2="376" stroke="#475569" stroke-width="1.8" marker-end="url(#a-gray)"/>
+
+  <rect x="670" y="378" width="450" height="98" rx="9" fill="#d1fae5" stroke="#34d399"/>
+  <text x="895" y="404" text-anchor="middle" font-size="14" font-weight="bold" fill="#065f46">Physical Layer</text>
+  <text x="895" y="426" text-anchor="middle" font-size="10.8" fill="#047857">8b/10b 或 128b/130b · LTSSM 链路训练 · Lane 对齐 · 均衡</text>
+  <text x="895" y="445" text-anchor="middle" font-size="10.3" fill="#475569">硬件实现；Linux 触发 Retrain / 改速率 / 等 Link Active</text>
+  <text x="895" y="464" text-anchor="middle" font-size="10.3" fill="#475569">Gen6：PAM4 + FLIT + FEC</text>
+
+  <!-- linux mapping -->
+  <rect x="620" y="520" width="550" height="230" rx="14" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="640" y="548" font-size="13" font-weight="bold" fill="#0f172a">Linux 中的对应关系</text>
+  <rect x="640" y="562" width="240" height="42" rx="7" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="760" y="580" text-anchor="middle" font-size="10.8" font-weight="bold" fill="#1e3a8a">配置读写 → CfgRd/CfgWr</text>
+  <text x="760" y="596" text-anchor="middle" font-size="10" fill="#475569">ECAM / CF8-CFC</text>
+  <rect x="890" y="562" width="240" height="42" rx="7" fill="#eff6ff" stroke="#93c5fd"/>
+  <text x="1010" y="580" text-anchor="middle" font-size="10.8" font-weight="bold" fill="#1e3a8a">MMIO → MRd/MWr</text>
+  <text x="1010" y="596" text-anchor="middle" font-size="10" fill="#475569">readl/writel、DMA</text>
+  <rect x="640" y="616" width="240" height="42" rx="7" fill="#fff7ed" stroke="#fdba74"/>
+  <text x="760" y="634" text-anchor="middle" font-size="10.8" font-weight="bold" fill="#9a3412">MSI/MSI-X → MWr(Message)</text>
+  <text x="760" y="650" text-anchor="middle" font-size="10" fill="#475569">设备发往 ITS/LAPIC</text>
+  <rect x="890" y="616" width="240" height="42" rx="7" fill="#fef2f2" stroke="#fca5a5"/>
+  <text x="1010" y="634" text-anchor="middle" font-size="10.8" font-weight="bold" fill="#991b1b">AER → 错误 Message</text>
+  <text x="1010" y="650" text-anchor="middle" font-size="10" fill="#475569">Root Port 记录 Header Log</text>
+  <rect x="640" y="676" width="490" height="52" rx="7" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="4 3"/>
+  <text x="654" y="698" font-size="10.5" fill="#334155">Linux 不实现 TLP/DLLP 协议栈：链路层/物理层在硬件中完成；</text>
+  <text x="654" y="717" font-size="10.5" fill="#334155">软件负责配置、错误观测、电源/热插拔服务。</text>
+</svg>

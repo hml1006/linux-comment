@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="880" viewBox="0 0 1320 880" font-family="'Noto Sans SC','Microsoft YaHei','PingFang SC',Arial,sans-serif">
+  <defs>
+    <marker id="a" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#455a64"/>
+    </marker>
+    <marker id="ar" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c62828"/>
+    </marker>
+    <marker id="ag" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2e7d32"/>
+    </marker>
+    <style>
+      .box   { fill:#ffffff; stroke:#cfd8dc; stroke-width:1.6; }
+      .red   { fill:#ffebee; stroke:#c62828; stroke-width:1.8; }
+      .org   { fill:#fff3e0; stroke:#ef6c00; stroke-width:1.8; }
+      .grn   { fill:#e8f5e9; stroke:#2e7d32; stroke-width:1.8; }
+      .blu   { fill:#e3f2fd; stroke:#1565c0; stroke-width:1.8; }
+      .pur   { fill:#f3e5f5; stroke:#6a1b9a; stroke-width:1.8; }
+      .t     { font-size:15px; font-weight:700; fill:#263238; }
+      .s     { font-size:12.5px; fill:#263238; }
+      .xs    { font-size:11px; fill:#546e7a; }
+      .line  { stroke:#455a64; stroke-width:1.7; fill:none; }
+      .redl  { stroke:#c62828; stroke-width:1.7; fill:none; }
+      .grnl  { stroke:#2e7d32; stroke-width:1.7; fill:none; }
+      .lbl   { font-size:11px; fill:#455a64; }
+    </style>
+  </defs>
+
+  <text x="660" y="32" text-anchor="middle" class="t" font-size="22">超时判定与复位流程</text>
+
+  <!-- left flow -->
+  <rect x="40" y="64" width="260" height="52" rx="10" class="blu"/>
+  <text x="170" y="96" text-anchor="middle" class="t">nvme_timeout(req)</text>
+
+  <rect x="40" y="142" width="300" height="150" rx="10" class="org"/>
+  <text x="190" y="168" text-anchor="middle" class="s">快速判定</text>
+  <text x="60" y="192" class="xs">• pci_dev_is_disconnected → DELETING</text>
+  <text x="60" y="214" class="xs">• terminal state → dev_disable(true)</text>
+  <text x="60" y="236" class="xs">• pci_channel_offline → RESET_TIMER</text>
+  <text x="60" y="258" class="xs">• CSTS.CFS / NSSRO → warn + disable</text>
+  <text x="60" y="280" class="xs">• 上述不满足 → 继续</text>
+
+  <rect x="40" y="318" width="300" height="100" rx="10" class="blu"/>
+  <text x="190" y="344" text-anchor="middle" class="s">轮询 CQ（防丢中断）</text>
+  <text x="60" y="368" class="xs">• POLLED 队列：nvme_poll()</text>
+  <text x="60" y="390" class="xs">• 中断队列：nvme_poll_irqdisable()</text>
+  <text x="60" y="412" class="xs">• 请求已完成 → BLK_EH_DONE</text>
+
+  <rect x="40" y="444" width="300" height="112" rx="10" class="pur"/>
+  <text x="190" y="470" text-anchor="middle" class="s">按控制器状态处理</text>
+  <text x="60" y="494" class="xs">• CONNECTING → DELETING → disable</text>
+  <text x="60" y="516" class="xs">• DELETING → CANCELLED + disable</text>
+  <text x="60" y="538" class="xs">• RESETTING → RESET_TIMER</text>
+
+  <rect x="40" y="582" width="300" height="120" rx="10" class="org"/>
+  <text x="190" y="608" text-anchor="middle" class="s">LIVE：Abort 或复位</text>
+  <text x="60" y="632" class="xs">• Admin 队列 / 已 IOD_ABORTED → disable</text>
+  <text x="60" y="654" class="xs">• abort_limit 未耗尽 → 发 Abort</text>
+  <text x="60" y="676" class="xs">  → BLK_EH_RESET_TIMER</text>
+  <text x="60" y="698" class="xs">• abort_limit 耗尽 → disable</text>
+
+  <rect x="40" y="728" width="300" height="110" rx="10" class="red"/>
+  <text x="190" y="754" text-anchor="middle" class="s">disable 路径</text>
+  <text x="60" y="778" class="xs">1. change(RESETTING)</text>
+  <text x="60" y="800" class="xs">2. nvme_dev_disable(dev, false)</text>
+  <text x="60" y="822" class="xs">3. nvme_try_sched_reset() → reset_work</text>
+
+  <!-- arrows left -->
+  <path d="M170 116 L170 138" class="line" marker-end="url(#a)"/>
+  <path d="M190 292 L190 314" class="line" marker-end="url(#a)"/>
+  <path d="M190 418 L190 440" class="line" marker-end="url(#a)"/>
+  <path d="M190 556 L190 578" class="line" marker-end="url(#a)"/>
+  <path d="M190 702 L190 724" class="redl" marker-end="url(#ar)"/>
+
+  <!-- reset_work panel -->
+  <rect x="700" y="64" width="580" height="760" rx="14" class="box"/>
+  <text x="990" y="96" text-anchor="middle" class="t" font-size="18">nvme_reset_work()</text>
+  <text x="990" y="120" text-anchor="middle" class="xs">状态必须为 RESETTING；由 nvme_try_sched_reset() 调度</text>
+
+  <rect x="760" y="140" width="460" height="48" rx="8" class="red"/>
+  <text x="990" y="170" text-anchor="middle" class="s">nvme_dev_disable(dev, false)</text>
+
+  <rect x="760" y="208" width="460" height="48" rx="8" class="org"/>
+  <text x="990" y="238" text-anchor="middle" class="s">nvme_pci_enable() → pci_enable + IRQ + Admin 队列</text>
+
+  <rect x="760" y="276" width="460" height="48" rx="8" class="blu"/>
+  <text x="990" y="306" text-anchor="middle" class="s">change(CONNECTING) → nvme_init_ctrl_finish()</text>
+
+  <rect x="760" y="344" width="460" height="48" rx="8" class="blu"/>
+  <text x="990" y="374" text-anchor="middle" class="s">nvme_dbbuf_dma_alloc() / nvme_setup_host_mem()</text>
+
+  <rect x="760" y="412" width="460" height="48" rx="8" class="blu"/>
+  <text x="990" y="442" text-anchor="middle" class="s">nvme_setup_io_queues() → 重建 I/O 队列</text>
+
+  <rect x="760" y="480" width="460" height="48" rx="8" class="grn"/>
+  <text x="990" y="510" text-anchor="middle" class="s">change(LIVE) → nvme_start_ctrl()</text>
+
+  <rect x="760" y="570" width="460" height="96" rx="8" class="red"/>
+  <text x="990" y="596" text-anchor="middle" class="s">失败路径</text>
+  <text x="780" y="620" class="xs">change(DELETING) → nvme_dev_disable(true)</text>
+  <text x="780" y="642" class="xs">→ mark_namespaces_dead → change(DEAD)</text>
+
+  <path d="M990 188 L990 204" class="line" marker-end="url(#a)"/>
+  <path d="M990 256 L990 272" class="line" marker-end="url(#a)"/>
+  <path d="M990 324 L990 340" class="line" marker-end="url(#a)"/>
+  <path d="M990 392 L990 408" class="line" marker-end="url(#a)"/>
+  <path d="M990 460 L990 476" class="line" marker-end="url(#a)"/>
+  <path d="M990 528 L990 566" class="redl" marker-end="url(#ar)"/>
+
+  <text x="990" y="548" text-anchor="middle" class="xs" fill="#c62828">任意步骤失败</text>
+
+  <!-- bridge from disable to reset_work -->
+  <path d="M340 783 L420 783 L420 164 L756 164" class="line" marker-end="url(#a)"/>
+  <text x="580" y="154" text-anchor="middle" class="lbl">schedule reset_work</text>
+
+  <!-- notes -->
+  <rect x="40" y="852" width="1240" height="20" rx="6" fill="#fafafa" stroke="#cfd8dc" stroke-width="1.2"/>
+  <text x="55" y="866" class="xs">关键：Admin 队列超时或第二次超时直接复位；Abort 自身也走 Admin 队列。pci_channel_offline 时不能复位，以免破坏 PCIe AER。</text>
+</svg>

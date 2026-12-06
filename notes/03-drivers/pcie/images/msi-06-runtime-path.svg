@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1200 820" font-family="'Noto Sans CJK SC','Source Han Sans SC','Microsoft YaHei',sans-serif">
+  <defs>
+    <marker id="a-gray" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
+    </marker>
+    <marker id="a-green" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#059669"/>
+    </marker>
+    <marker id="a-purple" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#7c3aed"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="820" fill="#ffffff"/>
+  <text x="600" y="36" text-anchor="middle" font-size="23" font-weight="bold" fill="#0f172a">MSI 中断的触发与处理路径</text>
+  <text x="600" y="62" text-anchor="middle" font-size="12.5" fill="#64748b">硬件：设备一次写 → ITS 翻译 → LPI → CPU；软件：LPI irq_desc → 设备域 → 驱动 handler</text>
+
+  <!-- ================= hardware ================= -->
+  <rect x="30" y="92" width="1140" height="250" rx="14" fill="#ecfdf5" stroke="#6ee7b7"/>
+  <rect x="30" y="92" width="1140" height="42" rx="12" fill="#059669"/>
+  <text x="600" y="119" text-anchor="middle" font-size="16" font-weight="bold" fill="#ffffff">硬件路径：一次 PCIe 内存写如何变成 CPU 中断</text>
+
+  <rect x="60" y="160" width="190" height="72" rx="8" fill="#d1fae5" stroke="#34d399"/>
+  <text x="155" y="186" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#065f46">PCIe 设备</text>
+  <text x="155" y="206" text-anchor="middle" font-size="10.5" fill="#047857">写 MSI 消息</text>
+  <text x="155" y="222" text-anchor="middle" font-size="10.5" fill="#047857">TLP 带 Requester ID</text>
+
+  <line x1="250" y1="196" x2="296" y2="196" stroke="#059669" stroke-width="2.2" marker-end="url(#a-green)"/>
+  <text x="273" y="170" text-anchor="middle" font-size="9.8" fill="#047857">MemWr</text>
+  <text x="240" y="238" text-anchor="middle" font-size="9.8" fill="#047857">addr / data</text>
+
+  <rect x="298" y="148" width="290" height="96" rx="8" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="443" y="172" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#92400e">ITS（Interrupt Translation Service）</text>
+  <text x="312" y="194" font-size="10.5" fill="#78350f">① RID → DeviceID</text>
+  <text x="312" y="214" font-size="10.5" fill="#78350f">② (DeviceID, EventID) → ITT</text>
+  <text x="312" y="234" font-size="10.5" fill="#78350f">③ 得到 LPI</text>
+
+  <line x1="588" y1="196" x2="626" y2="196" stroke="#059669" stroke-width="2.2" marker-end="url(#a-green)"/>
+
+  <rect x="628" y="160" width="200" height="72" rx="8" fill="#ffffff" stroke="#6ee7b7"/>
+  <text x="728" y="186" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#065f46">GIC Redistributor</text>
+  <text x="728" y="206" text-anchor="middle" font-size="10.5" fill="#047857">LPI pending</text>
+  <text x="728" y="222" text-anchor="middle" font-size="10.5" fill="#047857">等待 CPU 取中断</text>
+
+  <line x1="828" y1="196" x2="866" y2="196" stroke="#059669" stroke-width="2.2" marker-end="url(#a-green)"/>
+
+  <rect x="868" y="160" width="200" height="72" rx="8" fill="#ffffff" stroke="#6ee7b7"/>
+  <text x="968" y="186" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#065f46">CPU 异常入口</text>
+  <text x="968" y="206" text-anchor="middle" font-size="10.5" fill="#047857">读 IAR 得到 INTID</text>
+  <text x="968" y="222" text-anchor="middle" font-size="10.5" fill="#047857">进入 gic_handle_irq()</text>
+
+  <rect x="60" y="266" width="1008" height="52" rx="8" fill="#ffffff" stroke="#6ee7b7" stroke-dasharray="4 3"/>
+  <text x="74" y="286" font-size="10.8" fill="#065f46">关键：消息数据只有 EventID；DeviceID 来自 PCIe TLP 的 Requester ID，不在 MSI 消息里。</text>
+  <text x="74" y="305" font-size="10.8" fill="#065f46">LPI 是 GIC 的硬件 INTID（通常 ≥ 8192），不是 Linux virq；两者通过 irq_domain 映射。</text>
+
+  <!-- ================= software ================= -->
+  <rect x="30" y="370" width="1140" height="400" rx="14" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <rect x="30" y="370" width="1140" height="42" rx="12" fill="#7c3aed"/>
+  <text x="600" y="397" text-anchor="middle" font-size="16" font-weight="bold" fill="#ffffff">软件路径：从 LPI irq_desc 到驱动 handler</text>
+
+  <rect x="60" y="432" width="620" height="56" rx="8" fill="#ede9fe" stroke="#a78bfa"/>
+  <text x="74" y="456" font-size="11.5" font-weight="bold" fill="#5b21b6">gic_handle_irq() → __gic_handle_irq() → generic_handle_domain_irq()</text>
+  <text x="74" y="476" font-size="10.3" fill="#6d28d9">读取 INTID；LPI 落在 LPI_RANGE，找到对应的 irq_desc</text>
+
+  <line x1="370" y1="488" x2="370" y2="518" stroke="#7c3aed" stroke-width="2" marker-end="url(#a-purple)"/>
+
+  <rect x="60" y="520" width="620" height="56" rx="8" fill="#ede9fe" stroke="#a78bfa"/>
+  <text x="74" y="544" font-size="11.5" font-weight="bold" fill="#5b21b6">LPI irq_desc：handle_fasteoi_irq()</text>
+  <text x="74" y="564" font-size="10.3" fill="#6d28d9">LPI 的 flow handler；入口 ack / 出口 EOI 由 GIC 完成</text>
+
+  <line x1="370" y1="576" x2="370" y2="606" stroke="#7c3aed" stroke-width="2" marker-end="url(#a-purple)"/>
+
+  <rect x="60" y="608" width="620" height="56" rx="8" fill="#ede9fe" stroke="#a78bfa"/>
+  <text x="74" y="632" font-size="11.5" font-weight="bold" fill="#5b21b6">设备域 irq_desc / irqaction：驱动 handler</text>
+  <text x="74" y="652" font-size="10.3" fill="#6d28d9">设备域 hwirq = MSI-X 表项号；最终调用 request_irq() 注册的函数</text>
+
+  <rect x="60" y="686" width="620" height="62" rx="8" fill="#ffffff" stroke="#c4b5fd" stroke-dasharray="4 3"/>
+  <text x="74" y="708" font-size="10.8" fill="#5b21b6">层次关系：LPI irq_desc 的 parent_data 指向设备域 irq_desc；</text>
+  <text x="74" y="728" font-size="10.8" fill="#5b21b6">msi_desc 挂在 irq_common_data，因此两层都能取到同一份消息/掩码状态。</text>
+
+  <!-- right control boxes -->
+  <rect x="720" y="425" width="420" height="80" rx="8" fill="#ffffff" stroke="#c4b5fd"/>
+  <text x="734" y="447" font-size="11.5" font-weight="bold" fill="#5b21b6">mask / unmask</text>
+  <text x="734" y="468" font-size="10.2" fill="#4c1d95">· PCI 层：pci_irq_mask_msix() 写表项 Vector Control</text>
+  <text x="734" y="486" font-size="10.2" fill="#4c1d95">· ITS 父域：irq_chip_mask_parent() → LPI 配置</text>
+
+  <rect x="720" y="522" width="420" height="80" rx="8" fill="#ffffff" stroke="#c4b5fd"/>
+  <text x="734" y="544" font-size="11.5" font-weight="bold" fill="#5b21b6">affinity</text>
+  <text x="734" y="565" font-size="10.2" fill="#4c1d95">· its_set_affinity() 选择目标 CPU</text>
+  <text x="734" y="583" font-size="10.2" fill="#4c1d95">· 发送 MOVI，把 EventID 迁移到目标 collection</text>
+
+  <rect x="720" y="619" width="420" height="80" rx="8" fill="#ffffff" stroke="#c4b5fd"/>
+  <text x="734" y="641" font-size="11.5" font-weight="bold" fill="#5b21b6">重新合成消息</text>
+  <text x="734" y="662" font-size="10.2" fill="#4c1d95">· msi_domain_activate() → irq_chip_compose_msi_msg()</text>
+  <text x="734" y="680" font-size="10.2" fill="#4c1d95">· → its_irq_compose_msi_msg() → __pci_write_msi_msg()</text>
+
+  <rect x="60" y="778" width="1080" height="28" rx="8" fill="#0f172a"/>
+  <text x="600" y="797" text-anchor="middle" font-size="10.8" fill="#e2e8f0">一句话：设备写消息 → ITS 翻译成 LPI → GIC 送 CPU → Linux 在 LPI 与设备域两层 irq_desc 中找到驱动 handler</text>
+</svg>

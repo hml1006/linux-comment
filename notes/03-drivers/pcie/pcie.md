@@ -1,4 +1,29 @@
-# PCIe 总线注册、驱动注册、设备枚举完整流程分析
+# PCIe 体系结构、枚举与驱动模型完整分析
+
+> 前十二章聚焦 Linux 侧的枚举、资源分配与驱动绑定；第十三章起对照 PCIe Base Specification
+> 补齐协议分层、配置空间、链路训练、电源管理、错误处理、虚拟化、热插拔与代际演进。
+
+## 零、规范覆盖审计
+
+PCIe Base Spec 的内容可以粗分为：事务层/数据链路层/物理层、配置空间、链路与电源管理、
+错误处理、中断、热插拔、虚拟化与 IOMMU、可靠性与代际演进。原文档对“Linux 如何枚举和
+绑定设备”讲得很细，但对“PCIe 规范本身如何工作”覆盖不足。对照结果如下：
+
+| 规范主题 | 前十二章的覆盖 | 本次补充 |
+| --- | --- | --- |
+| 拓扑、协议分层、TLP | 只讲了 Switch 拓扑 | §13 |
+| 配置空间、能力链表、CF8/CFC 与 ECAM | 讲了 BAR 和 ECAM，未讲 Type 0/1 Header 与能力链 | §14 |
+| 链路训练、速率/宽度、MPS/MRRS | 只提到 `pci_configure_device()` | §15 |
+| ASPM/L1SS、D-State、PME、LTR | 只出现字段名 | §15 |
+| AER、DPC、ECRC、错误恢复 | 只出现 `pci_aer_init()` | §16 |
+| SR-IOV、ARI、ACS、ATS/PASID/PRI、TPH | 只出现初始化函数名 | §17 |
+| 热插拔 | 只讲了热插拔桥预留总线号 | §18 |
+| 资源分配完整流程 | 只讲了桥窗口寄存器 | §18 |
+| 驱动常用 API 与调试 | 零散出现 | §18 |
+| PCIe 6.0/7.0 新特性 | 未覆盖 | §19 |
+
+> 说明：本文的代码行号基于当前源码树 Linux 7.2.0；同一函数在不同版本中行号会变化，
+> 阅读时以函数名为准。
 
 ## 一、总体概览
 
@@ -303,11 +328,11 @@ struct pci_slot {
 ```
 postcore_initcall (优先级 2)
     │
-    ├── pcibus_class_init()              [drivers/pci/probe.c:114]
+    ├── pcibus_class_init()              [drivers/pci/probe.c:93]
     │   └── class_register(&pcibus_class)
     │       └── 创建 /sys/class/pci_bus/ 类
     │
-    └── pci_driver_init()                [drivers/pci/pci-driver.c:1747]
+    └── pci_driver_init()                [drivers/pci/pci-driver.c:1751]
         ├── alloc_workqueue("pcie_probe_wq")  ← 创建异步 probe 专用工作队列
         │
         ├── bus_register(&pci_bus_type)   ← 注册 PCI 总线类型
@@ -397,7 +422,7 @@ module_init (优先级 6)
                 │   │   └── pci_ecam_create()           ← ioremap 配置空间物理地址
                 │   └── bridge->ops = &pci_ecam_ops   ← 设置 ECAM 读写操作
                 │
-                └── pci_host_probe(bridge)            [drivers/pci/probe.c:3271]
+                └── pci_host_probe(bridge)            [drivers/pci/probe.c:3270]
                     ├── pci_scan_root_bus_bridge(bridge)  ← 注册 + 枚举
                     │   ├── pci_register_host_bridge()   ← 注册 bridge
                     │   └── pci_scan_child_bus()          ← 递归枚举
@@ -411,7 +436,7 @@ module_init (优先级 6)
 ### 5.3 `pci_host_probe()` 完整流程
 
 ```c
-// drivers/pci/probe.c:3271
+// drivers/pci/probe.c:3270
 int pci_host_probe(struct pci_host_bridge *bridge)
 {
     struct pci_bus *bus, *child;
@@ -477,7 +502,7 @@ pci_register_host_bridge 后:
 ### 6.1 枚举入口
 
 ```
-pci_scan_root_bus_bridge(bridge)                          [probe.c:3254]
+pci_scan_root_bus_bridge(bridge)                          [probe.c:3377]
     └── pci_register_host_bridge(bridge)                  ← 先注册 bridge
         └── pci_scan_child_bus(bus)                       ← 开始枚举
             └── pci_scan_child_bus_extend(bus, 0)
@@ -485,7 +510,7 @@ pci_scan_root_bus_bridge(bridge)                          [probe.c:3254]
 
 ### 6.2 核心枚举函数 `pci_scan_child_bus_extend()`
 
-**源码位置**: [drivers/pci/probe.c:3080](file:///home/louis/code/linux/drivers/pci/probe.c#L3080)
+**源码位置**: [drivers/pci/probe.c:1317](file:///home/louis/code/linux/drivers/pci/probe.c#L1317)
 
 ```
 pci_scan_child_bus_extend(bus, available_buses)
@@ -522,7 +547,7 @@ pci_scan_child_bus_extend(bus, available_buses)
 
 ### 6.3 `pci_scan_slot()` — 扫描单个槽位
 
-**源码位置**: [drivers/pci/probe.c:2866](file:///home/louis/code/linux/drivers/pci/probe.c#L2866)
+**源码位置**: [drivers/pci/probe.c:2876](file:///home/louis/code/linux/drivers/pci/probe.c#L2876)
 
 ```
 pci_scan_slot(bus, devfn)
@@ -550,7 +575,7 @@ pci_scan_slot(bus, devfn)
 
 ### 6.4 `pci_scan_single_device()` — 扫描单个设备
 
-**源码位置**: [drivers/pci/probe.c:2787](file:///home/louis/code/linux/drivers/pci/probe.c#L2787)
+**源码位置**: [drivers/pci/probe.c:2786](file:///home/louis/code/linux/drivers/pci/probe.c#L2786)
 
 ```
 pci_scan_single_device(bus, devfn)
@@ -607,40 +632,49 @@ pci_scan_single_device(bus, devfn)
         ├── pci_configure_device(dev)      ← 配置 MPS/扩展标签/LTR/ASPM 等
         ├── device_initialize(&dev->dev)
         ├── pci_fixup_device(pci_fixup_header, dev)  ← 修复头部
-        ├── pci_init_capabilities(dev)     ← 读取所有能力寄存器 (17 种)
+        ├── pci_init_capabilities(dev)     ← 读取所有能力寄存器（20+ 种）
         ├── list_add_tail(&dev->bus_list, &bus->devices)  ← 加入总线设备链表
         └── device_add(&dev->dev)          ← 注册到设备模型
 ```
 
 ### 6.5 `pci_init_capabilities()` — 能力初始化
 
-**源码位置**: [drivers/pci/probe.c:2280](file:///home/louis/code/linux/drivers/pci/probe.c#L2280)
+**源码位置**: [drivers/pci/probe.c:2656](file:///home/louis/code/linux/drivers/pci/probe.c#L2656)
 
 ```c
 static void pci_init_capabilities(struct pci_dev *dev)
 {
-    pci_ea_init(dev);              // Enhanced Allocation
-    pci_pm_init(dev);              // Power Management
-    pci_pcie_cap(dev);             // PCIe 能力寄存器
-    pci_configure_ari(dev);        // Alternative Routing-ID Interpretation
-    pci_af_init(dev);              // Alternate Address (扩展功能)
-    pci_atomic_ops_init(dev);     // Atomic Operations
-    pci_mmio_always_on(dev);      // MMIO Always On
-    pci_vpd_init(dev);             // Vital Product Data
-    pci_iov_init(dev);             // SR-IOV
-    pci_acs_init(dev);             // Access Control Services
-    pci_ptm_init(dev);             // Precision Time Measurement
-    pci_aer_init(dev);             // Advanced Error Reporting
-    pci_dpc_init(dev);             // Downstream Port Containment
-    pci_rcec_init(dev);            // RCEC (Root Complex Event Collector)
-    pci_ats_init(dev);             // Address Translation Services
-    pci_pri_init(dev);             // Page Request Interface
-    pci_pasid_init(dev);           // Process Address Space ID
-    pci_flr_wait(dev);             // Function Level Reset
-    pci_notify_init(dev);          // 通知
-    pci_register_notify(dev);      // 注册通知回调
+    pci_ea_init(dev);                /* Enhanced Allocation */
+    pci_msi_init(dev);               /* Disable MSI */
+    pci_msix_init(dev);              /* Disable MSI-X */
+    pci_allocate_cap_save_buffers(dev);
+    pci_imm_ready_init(dev);         /* Immediate Readiness */
+    pci_pm_init(dev);                /* Power Management */
+    pci_vpd_init(dev);               /* Vital Product Data */
+    pci_configure_ari(dev);          /* ARI */
+    pci_iov_init(dev);               /* SR-IOV */
+    pci_ats_init(dev);               /* ATS */
+    pci_pri_init(dev);               /* PRI */
+    pci_pasid_init(dev);             /* PASID */
+    pci_acs_init(dev);               /* ACS */
+    pci_ptm_init(dev);               /* PTM */
+    pci_aer_init(dev);               /* AER */
+    pci_dpc_init(dev);               /* DPC */
+    pci_rcec_init(dev);              /* RCEC */
+    pci_doe_init(dev);               /* DOE */
+    pci_tph_init(dev);               /* TPH */
+    pci_rebar_init(dev);             /* Resizable BAR */
+    pci_dev3_init(dev);              /* Device 3 capabilities */
+    pci_ide_init(dev);               /* IDE */
+
+    pcie_report_downtraining(dev);
+    pci_init_reset_methods(dev);
 }
 ```
+
+注意：PCIe Capability 本身在 `pci_setup_device()` 中由 `set_pcie_port_type()`
+发现并保存到 `dev->pcie_cap`；`pci_init_capabilities()` 负责其余扩展能力与
+设备级配置。完整的逐项说明见 §14.5。
 
 ### 6.6 数据结构变化（枚举过程）
 
@@ -899,7 +933,7 @@ if (type == PCI_EXP_TYPE_DOWNSTREAM &&
 
 ### 6.9 桥片总线号分配算法（两遍扫描）
 
-**源码位置**: [drivers/pci/probe.c:1375](file:///home/louis/code/linux/drivers/pci/probe.c#L1375)
+**源码位置**: [drivers/pci/probe.c:1399](file:///home/louis/code/linux/drivers/pci/probe.c#L1399)
 
 `pci_scan_bridge_extend()` 使用 **两遍扫描 (Two-Pass)** 算法：
 
@@ -1083,7 +1117,7 @@ ARI 使能条件:
   2. 上游端口支持 ARI Forwarding
   3. 总线启用了 ARI (pci_ari_enabled(bus) 返回 true)
 
-next_fn() 逻辑:                          [probe.c:2844]
+next_fn() 逻辑:                          [probe.c:2829]
     if (pci_ari_enabled(bus))
         return next_ari_fn(bus, dev, fn)  ← 读取 ARI Cap 的 Next Function Number
     if (fn >= 7)
@@ -1126,7 +1160,7 @@ ARI Capability 寄存器:
 │    │                                                                           │
 │    ▼                                                                           │
 │  ┌────────────────────────────────────────────────────────────────────────────┐ │
-│  │ pci_scan_child_bus_extend(bus, 0)              [probe.c:3080]             │ │
+│  │ pci_scan_child_bus_extend(bus, 0)              [probe.c:1317]             │ │
 │  │                                                                           │ │
 │  │  ┌────────────────────────────────────────────────────────────────────┐   │ │
 │  │  │ 阶段A: 扫描所有设备号                                              │   │ │
@@ -1306,23 +1340,23 @@ start_kernel()
                                       │   ├── pci_mcfg_lookup()       ← 查 MCFG 表
                                       │   └── pci_ecam_create()       ← ioremap 配置空间
                                       │
-                                      └── pci_create_root_bus()       [probe.c:3244]
-                                          └── pci_register_host_bridge()  [probe.c:991]
-                                              └── pci_scan_child_bus()     [probe.c:3219]
-                                                  └── pci_scan_child_bus_extend()  [probe.c:3080]
+                                      └── pci_create_root_bus()       [probe.c:3241]
+                                          └── pci_register_host_bridge()  [probe.c:997]
+                                              └── pci_scan_child_bus()     [probe.c:3215]
+                                                  └── pci_scan_child_bus_extend()  [probe.c:1317]
                                                       │
-                                                      ├── [循环] pci_scan_slot()  [probe.c:2866]
-                                                      │   └── [循环] pci_scan_single_device()  [probe.c:2787]
-                                                      │       ├── pci_scan_device()     [probe.c:2591]
-                                                      │       │   ├── pci_bus_read_dev_vendor_id() [probe.c:2571]
-                                                      │       │   │   └── pci_ecam_map_bus()  [ecam.c:126]
+                                                      ├── [循环] pci_scan_slot()  [probe.c:2876]
+                                                      │   └── [循环] pci_scan_single_device()  [probe.c:2786]
+                                                      │       ├── pci_scan_device()     [probe.c:2601]
+                                                      │       │   ├── pci_bus_read_dev_vendor_id() [probe.c:2590]
+                                                      │       │   │   └── pci_ecam_map_bus()  [ecam.c:167]
                                                       │       │   ├── pci_alloc_dev()
-                                                      │       │   └── pci_setup_device()   [probe.c:1958]
-                                                      │       │       ├── pci_read_bases()  [probe.c:346]
-                                                      │       │       │   └── __pci_read_base() [probe.c:297]
-                                                      │       │       └── pci_read_bridge_windows() [probe.c:520]
-                                                      │       └── pci_device_add()   [probe.c:2733]
-                                                      │           ├── pci_init_capabilities() [probe.c:2280]
+                                                      │       │   └── pci_setup_device()   [probe.c:2020]
+                                                      │       │       ├── pci_read_bases()  [probe.c:329]
+                                                      │       │       │   └── __pci_read_base() [probe.c:205]
+                                                      │       │       └── pci_read_bridge_windows() [probe.c:509]
+                                                      │       └── pci_device_add()   [probe.c:2732]
+                                                      │           ├── pci_init_capabilities() [probe.c:2656]
                                                       │           │   ├── pci_pm_init()
                                                       │           │   ├── pci_pcie_cap()
                                                       │           │   ├── pci_msi_init()
@@ -1330,15 +1364,15 @@ start_kernel()
                                                       │           │   └── pci_aer_init()
                                                       │           └── device_add(&dev->dev)
                                                       │
-                                                      ├── [Pass 0] pci_scan_bridge_extend()  [probe.c:1375]
+                                                      ├── [Pass 0] pci_scan_bridge_extend()  [probe.c:1399]
                                                       │   └── pci_scan_child_bus_extend()     ← 递归
                                                       │
-                                                      └── [Pass 1] pci_scan_bridge_extend()  [probe.c:1375]
+                                                      └── [Pass 1] pci_scan_bridge_extend()  [probe.c:1399]
                                                           └── pci_scan_child_bus_extend()     ← 递归
 
 场景 2: 桥片总线号分配 (Pass 1 详细展开)
 ═══════════════════════════════════════════════════════════════════════════════════
-pci_scan_bridge_extend(bus, dev, cmax, available_buses, pass=1)  [probe.c:1375]
+pci_scan_bridge_extend(bus, dev, cmax, available_buses, pass=1)  [probe.c:1399]
     │
     ├── pci_write_config_word(dev, PCI_STATUS, 0xffff)           ← 清除错误
     │
@@ -1349,7 +1383,7 @@ pci_scan_bridge_extend(bus, dev, cmax, available_buses, pass=1)  [probe.c:1375]
     ├── pci_find_bus(pci_domain_nr(bus), next_busnr)             ← 检查重复
     │
     ├── pci_add_new_bus(bus, dev, next_busnr)                    ← 创建子总线
-    │   └── pci_alloc_child_bus(parent, bridge, busnr)           [probe.c:1204]
+    │   └── pci_alloc_child_bus(parent, bridge, busnr)           [probe.c:1207]
     │       ├── pci_alloc_bus(parent)
     │       ├── child->parent = parent
     │       ├── child->self = bridge
@@ -1461,7 +1495,7 @@ ROM BAR (偏移 0x30/0x38):
 
 #### 6.15.4 `decode_bar()` — BAR 类型解码
 
-**源码位置**: [drivers/pci/probe.c:138](file:///home/louis/code/linux/drivers/pci/probe.c#L138)
+**源码位置**: [drivers/pci/probe.c:121](file:///home/louis/code/linux/drivers/pci/probe.c#L121)
 
 ```c
 static inline unsigned long decode_bar(struct pci_dev *dev, u32 bar)
@@ -1547,7 +1581,7 @@ BAR Sizing 算法 (每个 BAR 独立执行):
 
 #### 6.15.6 `pci_read_bases()` — BAR 读取流程
 
-**源码位置**: [drivers/pci/probe.c:346](file:///home/louis/code/linux/drivers/pci/probe.c#L346)
+**源码位置**: [drivers/pci/probe.c:329](file:///home/louis/code/linux/drivers/pci/probe.c#L329)
 
 ```c
 static void pci_read_bases(struct pci_dev *dev, unsigned int howmany, int rom)
@@ -1597,7 +1631,7 @@ static void pci_read_bases(struct pci_dev *dev, unsigned int howmany, int rom)
 
 #### 6.15.7 `__pci_read_base()` — 单 BAR 解析
 
-**源码位置**: [drivers/pci/probe.c:297](file:///home/louis/code/linux/drivers/pci/probe.c#L297)
+**源码位置**: [drivers/pci/probe.c:205](file:///home/louis/code/linux/drivers/pci/probe.c#L205)
 
 ```c
 int __pci_read_base(struct pci_dev *dev, enum pci_bar_type type,
@@ -2068,7 +2102,7 @@ Probe 成功后:
 │                                     │                                                       │
 │                                     ▼                                                       │
 │  ┌──────────────────────────────────────────────────────────────────────────────────────┐   │
-│  │ pci_host_probe(bridge)                           [drivers/pci/probe.c:3271]          │   │
+│  │ pci_host_probe(bridge)                           [drivers/pci/probe.c:3270]          │   │
 │  │                                                                                      │   │
 │  │  ┌────────────────────────────────────────────────────────────────────────────────┐  │   │
 │  │  │ 1. pci_scan_root_bus_bridge(bridge)                                           │  │   │
@@ -2151,32 +2185,32 @@ Probe 成功后:
 
 | 函数 | 文件:行号 | 作用 |
 |------|-----------|------|
-| `pci_driver_init()` | [pci-driver.c:1747](file:///home/louis/code/linux/drivers/pci/pci-driver.c#L1747) | 注册 `pci_bus_type` 和 `pcie_port_bus_type` |
-| `pcibus_class_init()` | [probe.c:114](file:///home/louis/code/linux/drivers/pci/probe.c#L114) | 注册 `pcibus_class` (sysfs 类) |
-| `pci_alloc_host_bridge()` | [probe.c:718](file:///home/louis/code/linux/drivers/pci/probe.c#L718) | 分配并初始化 `pci_host_bridge` |
-| `pci_register_host_bridge()` | [probe.c:991](file:///home/louis/code/linux/drivers/pci/probe.c#L991) | 注册 host bridge，创建 root bus |
-| `pci_host_probe()` | [probe.c:3271](file:///home/louis/code/linux/drivers/pci/probe.c#L3271) | 主机桥探测入口（注册 + 枚举 + 添加） |
-| `pci_scan_root_bus_bridge()` | [probe.c:3222](file:///home/louis/code/linux/drivers/pci/probe.c#L3222) | 注册 bridge 并扫描总线 |
-| `pci_scan_child_bus_extend()` | [probe.c:2894](file:///home/louis/code/linux/drivers/pci/probe.c#L2894) | 核心枚举函数，扫描总线上所有设备 |
-| `pci_scan_slot()` | [probe.c:2835](file:///home/louis/code/linux/drivers/pci/probe.c#L2835) | 扫描单个槽位（含多功能） |
-| `pci_scan_single_device()` | [probe.c:2787](file:///home/louis/code/linux/drivers/pci/probe.c#L2787) | 扫描单个设备 |
-| `pci_scan_device()` | [probe.c:2737](file:///home/louis/code/linux/drivers/pci/probe.c#L2737) | 读取配置空间，创建 `pci_dev` |
-| `pci_device_add()` | [probe.c:2680](file:///home/louis/code/linux/drivers/pci/probe.c#L2680) | 初始化能力并注册设备 |
-| `pci_init_capabilities()` | [probe.c:2590](file:///home/louis/code/linux/drivers/pci/probe.c#L2590) | 初始化所有 PCIe 能力结构 |
-| `pci_scan_bridge_extend()` | [probe.c:1651](file:///home/louis/code/linux/drivers/pci/probe.c#L1651) | 递归扫描桥设备下的子总线 |
-| `pci_bus_add_devices()` | [bus.c:377](file:///home/louis/code/linux/drivers/pci/bus.c#L377) | 添加总线上所有设备，触发 probe |
+| `pci_driver_init()` | [pci-driver.c:1751](file:///home/louis/code/linux/drivers/pci/pci-driver.c#L1751) | 注册 `pci_bus_type` 和 `pcie_port_bus_type` |
+| `pcibus_class_init()` | [probe.c:93](file:///home/louis/code/linux/drivers/pci/probe.c#L93) | 注册 `pcibus_class` (sysfs 类) |
+| `pci_alloc_host_bridge()` | [probe.c:689](file:///home/louis/code/linux/drivers/pci/probe.c#L689) | 分配并初始化 `pci_host_bridge` |
+| `pci_register_host_bridge()` | [probe.c:997](file:///home/louis/code/linux/drivers/pci/probe.c#L997) | 注册 host bridge，创建 root bus |
+| `pci_host_probe()` | [probe.c:3270](file:///home/louis/code/linux/drivers/pci/probe.c#L3270) | 主机桥探测入口（注册 + 枚举 + 添加） |
+| `pci_scan_root_bus_bridge()` | [probe.c:3377](file:///home/louis/code/linux/drivers/pci/probe.c#L3377) | 注册 bridge 并扫描总线 |
+| `pci_scan_child_bus_extend()` | [probe.c:1317](file:///home/louis/code/linux/drivers/pci/probe.c#L1317) | 核心枚举函数，扫描总线上所有设备 |
+| `pci_scan_slot()` | [probe.c:2876](file:///home/louis/code/linux/drivers/pci/probe.c#L2876) | 扫描单个槽位（含多功能） |
+| `pci_scan_single_device()` | [probe.c:2786](file:///home/louis/code/linux/drivers/pci/probe.c#L2786) | 扫描单个设备 |
+| `pci_scan_device()` | [probe.c:2601](file:///home/louis/code/linux/drivers/pci/probe.c#L2601) | 读取配置空间，创建 `pci_dev` |
+| `pci_device_add()` | [probe.c:2732](file:///home/louis/code/linux/drivers/pci/probe.c#L2732) | 初始化能力并注册设备 |
+| `pci_init_capabilities()` | [probe.c:2656](file:///home/louis/code/linux/drivers/pci/probe.c#L2656) | 初始化所有 PCIe 能力结构 |
+| `pci_scan_bridge_extend()` | [probe.c:1399](file:///home/louis/code/linux/drivers/pci/probe.c#L1399) | 递归扫描桥设备下的子总线 |
+| `pci_bus_add_devices()` | [bus.c:385](file:///home/louis/code/linux/drivers/pci/bus.c#L385) | 添加总线上所有设备，触发 probe |
 | `pci_bus_add_device()` | [bus.c:345](file:///home/louis/code/linux/drivers/pci/bus.c#L345) | 添加单个设备，触发 probe |
-| `__pci_register_driver()` | [pci-driver.c:1464](file:///home/louis/code/linux/drivers/pci/pci-driver.c#L1464) | PCI 驱动注册入口 |
-| `pci_bus_match()` | [pci-driver.c:1535](file:///home/louis/code/linux/drivers/pci/pci-driver.c#L1535) | 设备和驱动匹配 |
-| `pci_match_device()` | [pci-driver.c:133](file:///home/louis/code/linux/drivers/pci/pci-driver.c#L133) | 执行匹配逻辑（动态 ID + 静态 ID） |
-| `pci_match_one_device()` | [pci-driver.c:58](file:///home/louis/code/linux/drivers/pci/pci-driver.c#L58) | 单条 ID 匹配规则 |
-| `pci_device_probe()` | [pci-driver.c:551](file:///home/louis/code/linux/drivers/pci/pci-driver.c#L551) | PCI 总线 probe 回调 |
-| `__pci_device_probe()` | [pci-driver.c:405](file:///home/louis/code/linux/drivers/pci/pci-driver.c#L405) | 执行 probe 前的匹配检查 |
-| `pci_call_probe()` | [pci-driver.c:364](file:///home/louis/code/linux/drivers/pci/pci-driver.c#L364) | 异步/同步执行 probe |
-| `local_pci_probe()` | [pci-driver.c:305](file:///home/louis/code/linux/drivers/pci/pci-driver.c#L305) | 最终调用 `drv->probe()` |
+| `__pci_register_driver()` | [pci-driver.c:1467](file:///home/louis/code/linux/drivers/pci/pci-driver.c#L1467) | PCI 驱动注册入口 |
+| `pci_bus_match()` | [pci-driver.c:1538](file:///home/louis/code/linux/drivers/pci/pci-driver.c#L1538) | 设备和驱动匹配 |
+| `pci_match_device()` | [pci-driver.c:136](file:///home/louis/code/linux/drivers/pci/pci-driver.c#L136) | 执行匹配逻辑（动态 ID + 静态 ID） |
+| `pci_match_one_device()` | [pci.h:453](file:///home/louis/code/linux/drivers/pci/pci.h#L453) | 单条 ID 匹配规则 |
+| `pci_device_probe()` | [pci-driver.c:475](file:///home/louis/code/linux/drivers/pci/pci-driver.c#L475) | PCI 总线 probe 回调 |
+| `__pci_device_probe()` | [pci-driver.c:446](file:///home/louis/code/linux/drivers/pci/pci-driver.c#L446) | 执行 probe 前的匹配检查 |
+| `pci_call_probe()` | [pci-driver.c:373](file:///home/louis/code/linux/drivers/pci/pci-driver.c#L373) | 异步/同步执行 probe |
+| `local_pci_probe()` | [pci-driver.c:314](file:///home/louis/code/linux/drivers/pci/pci-driver.c#L314) | 最终调用 `drv->probe()` |
 | `device_initial_probe()` | [dd.c:1143](file:///home/louis/code/linux/drivers/base/dd.c#L1143) | 内核设备模型初始 probe 入口 |
-| `acpi_pci_root_create()` | [pci_root.c:1000](file:///home/louis/code/linux/drivers/acpi/pci_root.c#L1000) | ACPI PCI root 创建 |
-| `pci_host_common_probe()` | [pci-host-common.c:85](file:///home/louis/code/linux/drivers/pci/controller/pci-host-common.c#L85) | DT 平台 PCI host probe |
+| `acpi_pci_root_create()` | [pci_root.c:995](file:///home/louis/code/linux/drivers/acpi/pci_root.c#L995) | ACPI PCI root 创建 |
+| `pci_host_common_probe()` | [pci-host-common.c:258](file:///home/louis/code/linux/drivers/pci/controller/pci-host-common.c#L258) | DT 平台 PCI host probe |
 
 ---
 
@@ -2251,3 +2285,1044 @@ pci_bus (root, number=0x00)
 6. **能力延迟初始化**：`pci_init_capabilities()` 在 `pci_setup_device()` 之后独立调用，通过 PCI 配置空间的 Capability 链表遍历发现所有能力结构，每种能力独立初始化。
 
 7. **热插拔支持**：`pci_scan_bridge_extend()` 会为支持热插拔的桥预留额外总线号，`pci_scan_child_bus_extend()` 的 `available_buses` 参数用于管理可分配的总线号数量。
+
+---
+
+## 十三、PCIe 体系结构、协议分层与 TLP
+
+### 13.1 拓扑组件
+
+PCIe 是**点对点、分层、基于数据包**的互连，不再是共享总线。常见组件：
+
+| 组件 | `PCI_EXP_TYPE_*` | 作用 |
+| --- | --- | --- |
+| Root Complex（RC） | 不直接暴露 | CPU/内存与 PCIe 拓扑的桥接，产生配置/内存/消息 TLP |
+| Root Port | `PCI_EXP_TYPE_ROOT_PORT` (0x4) | RC 上的 PCIe 端口，连接一条 PCIe Link |
+| Switch Upstream Port | `PCI_EXP_TYPE_UPSTREAM` (0x5) | Switch 面向 RC 的端口 |
+| Switch Downstream Port | `PCI_EXP_TYPE_DOWNSTREAM` (0x6) | Switch 面向 Endpoint 的端口 |
+| PCIe Endpoint | `PCI_EXP_TYPE_ENDPOINT` (0x0) | 普通 PCIe 设备（Type 0 Header） |
+| RC Integrated Endpoint | `PCI_EXP_TYPE_RC_END` (0x9) | 集成在 RC 内的设备 |
+| RC Event Collector | `PCI_EXP_TYPE_RC_EC` (0xa) | 收集 RC 内部错误/事件 |
+| PCIe-to-PCI Bridge | `PCI_EXP_TYPE_PCI_BRIDGE` (0x7) | 连接传统 PCI/PCI-X 总线 |
+
+类型值定义见 [pci_regs.h:486](file:///home/louis/code/linux/include/uapi/linux/pci_regs.h#L486-L494)；
+Linux 在 `pci_setup_device()` 中调用
+[set_pcie_port_type()](file:///home/louis/code/linux/drivers/pci/probe.c#L1624)
+读取 PCIe Capability 的 Port Type 字段。
+
+几个容易混淆的概念：
+
+- **BDF**：`Segment:Bus:Device.Function`，例如 `0000:01:00.0`。Linux 用
+  `pci_dev->devfn` 保存 Device+Function，用 `pci_domain_nr()` 取 Segment。
+- **Link**：两个 PCIe 端口之间的点对点连接，由 1/2/4/8/16 条 Lane 组成。
+- **Switch**：内部有一条虚拟总线，Upstream Port 和所有 Downstream Port 都挂在
+  这条总线上；从软件看就是一个多级 PCI-to-PCI Bridge 树。
+- **ARI**：允许一个 Device 拥有最多 256 个 Function，突破标准 8 个 Function
+  的限制，后文 §17 详述。
+
+`pci_is_pcie()` 判断设备是否有 PCIe Capability
+（[pci.h:2655](file:///home/louis/code/linux/include/linux/pci.h#L2655)），
+`pci_pcie_type()` 从 PCIe Capability 的 Device/Port Type 字段取类型。
+
+[![PCIe 拓扑与协议分层](images/pcie-spec-01-topology-layers.svg)](images/pcie-spec-01-topology-layers.svg)
+
+### 13.2 协议分层
+
+PCIe 从下到上分三层：
+
+| 层次 | 主要职责 | 数据单元 | Linux 可见性 |
+| --- | --- | --- | --- |
+| Physical Layer | 编码/解码、并串转换、Lane 对齐、LTSSM 链路训练、均衡 | Ordered Set、Symbol | 基本不可见，由硬件完成 |
+| Data Link Layer | 序列号、LCRC、Ack/Nak、重传、DLLP、流控信用初始化 | DLLP | 不可见，由硬件完成 |
+| Transaction Layer | 组装/解析 TLP、地址/ID 路由、排序、信用、配置/消息事务 | TLP | 间接可见：配置读写、MMIO、MSI、AER |
+
+层次关系：
+
+```text
+Device A                                                 Device B
+┌──────────────────┐                              ┌──────────────────┐
+│ Transaction Layer│  TLP  ──────────────────────▶│ Transaction Layer│
+├──────────────────┤                              ├──────────────────┤
+│ Data Link Layer  │  DLLP / Ack/Nak / LCRC       │ Data Link Layer  │
+├──────────────────┤                              ├──────────────────┤
+│ Physical Layer   │  Symbol / Ordered Set        │ Physical Layer   │
+└──────────────────┘         Lane × N             └──────────────────┘
+```
+
+Linux 的 PCI 子系统**不实现 TLP/DLLP 协议栈**：配置空间访问由 RC 硬件转换成
+Configuration TLP，MMIO 访问由 RC 转换成 Memory TLP，MSI 是设备发出的 Message TLP。
+Linux 主要负责：
+
+- 生成配置/内存访问（`pci_read_config_*()`、`readl()/writel()`）；
+- 配置 BAR、桥窗口、MPS/MRRS、ASPM 等“TLP 行为参数”；
+- 通过 AER/DPC 观察和处理链路层/事务层错误；
+- 通过 MSI/MSI-X 配置中断消息（见 [MSI/MSI-X 文档](pcie-msi.md)）。
+
+### 13.3 TLP 格式
+
+TLP 由 Header、可选 Data Payload、可选 ECRC 组成。Header 有两种长度：
+
+- **3DW Header**（12 字节）：32 位地址、或 ID 路由的请求；
+- **4DW Header**（16 字节）：64 位地址。
+
+通用字段：
+
+| 字段 | 作用 |
+| --- | --- |
+| `Fmt[2:0]` | 头长度 + 是否带数据（000=3DW 无数据，001=4DW 无数据，010=3DW 带数据，011=4DW 带数据） |
+| `Type[4:0]` | 事务类型：MRd/MWr/IORd/IOWr/CfgRd/CfgWr/Msg/Cpl/AtomicOp |
+| `TC[2:0]` | Traffic Class，配合 VC 做 QoS |
+| `Attr` | Relaxed Ordering、No Snoop、ID-Based Ordering |
+| `Length[9:0]` | 数据长度（DW） |
+| `Requester ID` | 发起者 BDF（Bus/Device/Function） |
+| `Tag` | 请求标签，Completion 用它匹配请求 |
+| `Last DW BE / First DW BE` | 数据首尾 DW 的字节使能 |
+| `Address[63:2]` | 32/64 位内存或 I/O 地址 |
+| `Completer ID` | Completion 的完成者 BDF |
+| `Status[2:0]` | Completion 状态：SC/UR/CRS/CA |
+
+常见 TLP 类型：
+
+| TLP | Fmt/Type 示例 | Posted? | 用途 |
+| --- | --- | --- | --- |
+| `MRd` | 000/0_0000 或 001/0_0000 | 否 | 读内存 |
+| `MWr` | 010/0_0000 或 011/0_0000 | 是 | 写内存 |
+| `IORd` / `IOWr` | 000/0_0010 / 010/0_0010 | 否 / 否 | 传统 I/O 空间 |
+| `CfgRd0` / `CfgWr0` | 000/0_0100 / 010/0_0100 | 否 / 否 | Type 0 配置访问 |
+| `CfgRd1` / `CfgWr1` | 000/0_0101 / 010/0_0101 | 否 / 否 | Type 1 配置访问（经桥） |
+| `Msg` / `MsgD` | 001/1_0xxx / 011/1_0xxx | 是 | 消息：PME、错误、热插拔等 |
+| `Cpl` / `CplD` | 000/0_1010 / 010/0_1010 | 否 | 读完成（带/不带数据） |
+| `AtomicOp` | 010/0_1100 等 | 否 | FetchAdd/Swap/CAS |
+
+关键区别：
+
+- **Posted**（MWr、Msg）不需要 Completion，发起者发完即走；
+- **Non-Posted**（MRd、IORd、CfgRd）必须等待 Completion，Completion 通过
+  `Requester ID + Tag` 匹配请求；
+- Completion 状态 `UR`（Unsupported Request）、`CA`（Completer Abort）、
+  `CRS`（Configuration Request Retry Status）会进入 AER 统计，`CRS` 还用于
+  设备复位后的配置重试（Linux `pci_bus_read_dev_vendor_id()` 会等待）。
+
+TLP 行为参数由 Linux 配置：
+
+- **MPS（Max Payload Size）**：一个 TLP 最大数据载荷；
+- **MRRS（Max Read Request Size）**：一个读请求最大长度；
+- 两者必须与上游桥兼容，否则大包会被拆分或产生错误。Linux 在
+  [pci_configure_mps()](file:///home/louis/code/linux/drivers/pci/probe.c#L2207-L2275)
+  和 [pcie_bus_configure_settings()](file:///home/louis/code/linux/drivers/pci/probe.c#L3041-L3069)
+  中处理；`pci=pcie_bus_safe` 会取整条路径的最小 MPS。
+- 读写接口：
+  [pcie_get_mps()/pcie_set_mps()](file:///home/louis/code/linux/drivers/pci/pci.c#L5886-L5909)、
+  [pcie_get_readrq()/pcie_set_readrq()](file:///home/louis/code/linux/drivers/pci/pci.c#L5819-L5878)。
+
+### 13.4 TLP 路由
+
+PCIe 有三种路由方式：
+
+| 路由方式 | 依据 | 典型 TLP | Linux 对应 |
+| --- | --- | --- | --- |
+| 地址路由 | Memory/IO 地址落在哪个桥窗口/BAR | MRd/MWr/IORd/IOWr | BAR + 桥窗口资源分配 |
+| ID 路由 | Bus/Device/Function | CfgRd/CfgWr、Completion | BDF、`pci_ops`、ARI |
+| 隐式路由 | TLP 类型本身（如“发往 RC”） | PME、错误消息、热插拔消息 | AER/PME/热插拔驱动 |
+
+地址路由的关键是**桥窗口**：Downstream Port 的 Memory Base/Limit、Prefetchable
+Base/Limit、I/O Base/Limit 决定哪些地址会被转发到下游。Linux 在
+[pci_bus_size_bridges()](file:///home/louis/code/linux/drivers/pci/setup-bus.c#L1458)
+和 [pci_bus_assign_resources()](file:///home/louis/code/linux/drivers/pci/setup-bus.c#L1550)
+中计算并写入这些窗口（详见 §18.2）。
+
+ID 路由依赖：
+
+- 配置请求的 `Bus/Device/Function` 由 `pci_ops->map_bus()` 生成；
+- Completion 用 `Requester ID + Tag` 回到发起者；
+- ARI 把 Function 号从 3 位扩展到 8 位，因此一个 Device 最多 256 个 Function；
+- 对于 DMA alias（PCIe-to-PCI 桥后设备），Linux 用
+  `pci_for_each_dma_alias()` 修正 Requester ID。
+
+隐式路由的消息不携带地址，接收者由 TLP Type 决定。例如：
+
+- PME Message 发往 Root Complex，RC 通过 `PCI_EXP_RTSTA` 读取 PME Requester ID；
+- AER 错误消息发往 RC 的 Root Port；
+- 热插拔事件通过 Slot Capability/Status 和中断上报。
+
+### 13.5 排序、信用与流控
+
+PCIe 的排序规则保证生产者/消费者语义，例如：
+
+- Posted 写可以越过 Non-Posted 读，但同一方向上的写通常保持顺序；
+- Relaxed Ordering 允许特定写入越过读，提升性能；
+- No Snoop 表示不需要 CPU 缓存一致性监听；
+- 流控基于 Credit：接收方通告每种类型的可用缓冲区，发送方按 Credit 发送，
+  硬件自动管理，Linux 不直接配置 Credit。
+
+Linux 会配置：
+
+- `pci_configure_relaxed_ordering()`
+  （[probe.c:2351](file:///home/louis/code/linux/drivers/pci/probe.c#L2351)）；
+- `pci_configure_extended_tags()` 启用 8 位 Tag
+  （[probe.c:2277](file:///home/louis/code/linux/drivers/pci/probe.c#L2277)）；
+- `pci_configure_eetlp_prefix()` 处理 End-to-End TLP Prefix
+  （[probe.c:2377](file:///home/louis/code/linux/drivers/pci/probe.c#L2377)）。
+
+[![TLP 格式与路由](images/pcie-spec-02-tlp-routing.svg)](images/pcie-spec-02-tlp-routing.svg)
+
+### 13.6 Linux 中的 TLP 映射
+
+| Linux 操作 | 产生的 PCIe 事务 |
+| --- | --- |
+| `pci_read_config_dword()` | CfgRd0/CfgRd1（ECAM 或 CF8/CFC 触发） |
+| `pci_write_config_dword()` | CfgWr0/CfgWr1 |
+| `readl()/writel()` 访问 BAR | MRd/MWr |
+| `dma_map_*()` + 设备 DMA | 设备发起 MRd/MWr |
+| MSI/MSI-X | 设备发起 MWr（Message TLP） |
+| `pci_enable_wake()` / PME | 设备发起 PME Message |
+| AER 中断 | Root Port 收到错误 Message，AER 驱动读取 Header Log |
+
+---
+
+## 十四、配置空间、能力链表与访问机制
+
+### 14.1 配置空间布局
+
+PCIe 配置空间为 **4 KB**：
+
+```text
+0x000 ~ 0x03F  标准 Header（64 字节）
+0x040 ~ 0x0FF  设备相关寄存器 / 标准 Capability
+0x100 ~ 0xFFF  Extended Capability（仅 PCIe，需 ECAM/MMCONFIG）
+```
+
+Type 0 Header（Endpoint）：
+
+| 偏移 | 寄存器 | 说明 |
+| --- | --- | --- |
+| 0x00 | Vendor ID / Device ID | 厂商/设备号 |
+| 0x04 | Command / Status | I/O、Memory、Bus Master、SERR、中断禁用 |
+| 0x08 | Revision / Prog IF / Class Code | 分类码 |
+| 0x0C | Cache Line / Latency / Header Type / BIST | Header Type bit7 = 多功能 |
+| 0x10~0x24 | BAR0~BAR5 | 6 个 BAR |
+| 0x2C | Subsystem Vendor / Device ID | 子系统 ID |
+| 0x30 | Expansion ROM BAR | 可选 ROM |
+| 0x34 | Capability Pointer | 标准 Capability 链表头 |
+| 0x3C | Interrupt Line / Pin | 传统 INTx 信息 |
+
+Type 1 Header（Bridge/Root Port/Switch Port）：
+
+| 偏移 | 寄存器 | 说明 |
+| --- | --- | --- |
+| 0x10~0x14 | BAR0~BAR1 | 桥自身只有 2 个 BAR |
+| 0x18 | Primary/Secondary/Subordinate Bus | 总线号 |
+| 0x1C | I/O Base/Limit | I/O 窗口 |
+| 0x20 | Memory Base/Limit | 非预取内存窗口 |
+| 0x24 | Prefetchable Base/Limit | 预取内存窗口 |
+| 0x28~0x2C | Prefetchable Base/Limit Upper | 64 位预取窗口高 32 位 |
+| 0x30~0x32 | I/O Base/Limit Upper | 32 位 I/O 高 16 位 |
+| 0x34 | Capability Pointer | Capability 链表头 |
+| 0x3E | Bridge Control | 桥控制 |
+
+Type 2 Header 用于 CardBus，现代 PCIe 基本不涉及。
+
+### 14.2 标准 Capability 链表
+
+标准 Capability 位于 0x40~0xFF：
+
+- Status 寄存器的 `PCI_STATUS_CAP_LIST`（bit4）表示支持 Capability 链表；
+- Header 0x34 的 `PCI_CAPABILITY_LIST` 指向第一个 Capability；
+- 每个 Capability 前两个字节：`Cap ID` + `Next Pointer`；
+- `Next Pointer` 为 0 表示链表结束。
+
+常见 Capability ID（[pci_regs.h:219](file:///home/louis/code/linux/include/uapi/linux/pci_regs.h#L219-L239)）：
+
+| ID | Capability | Linux 初始化 |
+| --- | --- | --- |
+| 0x01 | Power Management | `pci_pm_init()` |
+| 0x05 | MSI | `pci_msi_init()` |
+| 0x10 | PCI Express | `set_pcie_port_type()` |
+| 0x11 | MSI-X | `pci_msix_init()` |
+| 0x13 | Advanced Features（FLR） | `pci_reset_function()` 按需读取 |
+| 0x14 | Enhanced Allocation | `pci_ea_init()` |
+
+Linux 查找接口：
+
+- [pci_find_capability()](file:///home/louis/code/linux/drivers/pci/pci.c#L466)
+- [pci_find_next_capability()](file:///home/louis/code/linux/drivers/pci/pci.c#L420)
+- [pci_find_ext_capability()](file:///home/louis/code/linux/drivers/pci/pci.c#L540)
+- [pci_find_next_ext_capability()](file:///home/louis/code/linux/drivers/pci/pci.c#L516)
+
+### 14.3 Extended Capability 链表
+
+PCIe Extended Capability 从 0x100 开始，每个表项 4 字节头：
+
+```text
+bits 15:0   PCI Express Extended Capability ID
+bits 19:16  Capability Version
+bits 31:20  Next Extended Capability Offset（0 表示结束）
+```
+
+宏定义见 [pci_regs.h:722](file:///home/louis/code/linux/include/uapi/linux/pci_regs.h#L722-L724)。
+常见 Extended Capability：
+
+| ID | 能力 | Linux 初始化/使用 |
+| --- | --- | --- |
+| 0x01 | AER | `pci_aer_init()` |
+| 0x0D | ACS | `pci_acs_init()` |
+| 0x0E | ARI | `pci_configure_ari()` |
+| 0x0F | ATS | `pci_ats_init()` |
+| 0x10 | SR-IOV | `pci_iov_init()` |
+| 0x13 | PRI | `pci_pri_init()` |
+| 0x17 | TPH | `pci_tph_init()` |
+| 0x18 | LTR | `pci_configure_ltr()` |
+| 0x1B | PASID | `pci_pasid_init()` |
+| 0x1D | DPC | `pci_dpc_init()` |
+| 0x1E | L1 PM Substates | `pci_configure_aspm_l1ss()` |
+| 0x1F | PTM | `pci_ptm_init()` |
+| 0x2E | DOE | `pci_doe_init()` |
+| 0x30 | IDE | `pci_ide_init()` |
+
+`struct pci_dev` 中保存了常用能力的偏移（`pcie_cap`、`aer_cap`、`acs_cap`、
+`ats_cap`、`pri_cap`、`pasid_cap`、`tph_cap`、`l1ss`、`dpc_cap`、`ptm_cap`、
+`ide_cap`、`rebar_cap` 等），后续读写直接使用偏移，避免重复遍历链表。
+SR-IOV 的 PF/VF 信息保存在 `dev->sriov` 中；LTR/DOE 由对应驱动按需管理。
+
+### 14.4 两种配置空间访问机制
+
+#### 传统 CF8/CFC（x86）
+
+```text
+写 0xCF8：  bit31=1, bus[23:16], dev[15:11], fn[10:8], reg[7:2], 00
+读/写 0xCFC：取得/写入 32 位配置数据
+```
+
+只能访问 **256 字节**标准配置空间。x86 代码见
+[arch/x86/pci/direct.c:17](file:///home/louis/code/linux/arch/x86/pci/direct.c#L17-L85)。
+
+#### ECAM（PCIe）
+
+```text
+addr = ECAM_base
+     + (bus   << 20)
+     + (device << 15)
+     + (func   << 12)
+     + offset
+```
+
+每个 Function 4 KB，因此支持 0x100~0xFFF 的 Extended Capability。ACPI 通过
+MCFG 表描述 ECAM 基址，设备树通过 `reg` 描述。Linux 在
+[pci_ecam_map_bus()](file:///home/louis/code/linux/drivers/pci/ecam.c#L167-L197)
+中生成 MMIO 地址，再通过 `readl()/writel()` 访问（RC 硬件把它转换成
+CfgRd/CfgWr TLP）。
+
+| 机制 | 地址空间 | 典型平台 | Linux 代码 |
+| --- | --- | --- | --- |
+| CF8/CFC | 256B | x86 传统 | `arch/x86/pci/direct.c` |
+| ECAM | 4KB | ARM64/ACPI/DT、现代 x86 MMCONFIG | `drivers/pci/ecam.c` |
+
+`pci_ops` 把机制抽象成 `map_bus/read/write`，上层 `pci_read_config_*()` 不关心
+底层是 CF8/CFC、ECAM 还是平台自定义控制器。
+
+[![配置空间、能力链表与 ECAM](images/pcie-spec-03-config-capability.svg)](images/pcie-spec-03-config-capability.svg)
+
+### 14.5 `pci_init_capabilities()` 全景
+
+[pci_init_capabilities()](file:///home/louis/code/linux/drivers/pci/probe.c#L2656-L2686)
+在 `pci_device_add()` 中调用，按固定顺序初始化：
+
+```text
+pci_ea_init()                   Enhanced Allocation
+pci_msi_init()                  MSI
+pci_msix_init()                 MSI-X
+pci_allocate_cap_save_buffers() 分配 PCIe/PCI-X 配置保存缓冲区
+pci_imm_ready_init()            Immediate Readiness
+pci_pm_init()                   Power Management
+pci_vpd_init()                  Vital Product Data
+pci_configure_ari()             ARI
+pci_iov_init()                  SR-IOV
+pci_ats_init()                  ATS
+pci_pri_init()                  PRI
+pci_pasid_init()                PASID
+pci_acs_init()                  ACS
+pci_ptm_init()                  PTM
+pci_aer_init()                  AER
+pci_dpc_init()                  DPC
+pci_rcec_init()                 Root Complex Event Collector
+pci_doe_init()                  DOE
+pci_tph_init()                  TPH
+pci_rebar_init()                Resizable BAR
+pci_dev3_init()                 Device 3 capabilities
+pci_ide_init()                  IDE
+pcie_report_downtraining()      检查链路降速
+pci_init_reset_methods()        初始化复位方法
+```
+
+注意：PCIe Capability 本身在更早的 `pci_setup_device()` 中由
+`set_pcie_port_type()` 发现并保存到 `dev->pcie_cap`。`pci_init_capabilities()`
+负责的是其余扩展能力以及设备级配置。
+
+---
+
+## 十五、链路训练、速率/宽度与电源管理
+
+### 15.1 LTSSM 与链路训练
+
+LTSSM（Link Training and Status State Machine）是物理层状态机：
+
+```text
+Detect → Polling → Configuration → L0（正常工作）
+                         ↑              │
+                         └── Recovery ←─┘
+L0 → L1/L2（低功耗）→ Recovery → L0
+任意状态 → Disabled / Hot Reset / Loopback
+```
+
+主要工作：
+
+- **Detect**：检测对端是否存在；
+- **Polling**：发送训练序列，确认位/符号对齐；
+- **Configuration**：协商 Link Number、Lane 宽度、Lane 反转、极性反转；
+- **L0**：正常收发 TLP/DLLP；
+- **Recovery**：速率切换、宽度切换、错误恢复时重新训练；
+- **L1/L2**：低功耗链路状态；
+- **Equalization**：Gen3 及以上在 Configuration/Recovery 中做均衡。
+
+Linux 不实现 LTSSM，但会**触发**训练并等待结果：
+
+| API | 作用 |
+| --- | --- |
+| [pcie_retrain_link()](file:///home/louis/code/linux/drivers/pci/pci.c#L4573) | 置 Link Control 的 Retrain Link，等待训练完成 |
+| [pcie_wait_for_link()](file:///home/louis/code/linux/drivers/pci/pci.c#L4678) | 等待 Link 变为 active/inactive |
+| [pcie_set_target_speed()](file:///home/louis/code/linux/drivers/pci/pcie/bwctrl.c#L140) | 设置 Target Link Speed 并重训练 |
+| [pcie_get_speed_cap()](file:///home/louis/code/linux/drivers/pci/pci.c#L6057) | 读取最大链路速率 |
+| [pcie_get_width_cap()](file:///home/louis/code/linux/drivers/pci/pci.c#L6070) | 读取最大链路宽度 |
+| [pcie_print_link_status()](file:///home/louis/code/linux/drivers/pci/pci.c#L6148) | 打印当前/最大速率与宽度 |
+
+状态位：
+
+- `PCI_EXP_LNKSTA_CLS`：当前速率（2.5/5/8/16/32/64 GT/s）
+  （[pci_regs.h:578](file:///home/louis/code/linux/include/uapi/linux/pci_regs.h#L578-L584)）；
+- `PCI_EXP_LNKSTA_NLW`：协商后的 Lane 宽度；
+- `PCI_EXP_LNKSTA_LT`：Link Training 进行中；
+- `PCI_EXP_LNKSTA_DLLLA`：Data Link Layer Link Active；
+- `PCI_EXP_LNKCTL_RL`：触发 Retrain。
+
+### 15.2 速率与编码
+
+| 代际 | 原始速率 | 编码 | 说明 |
+| --- | --- | --- | --- |
+| Gen1 | 2.5 GT/s | 8b/10b | 每 Lane 约 250 MB/s |
+| Gen2 | 5.0 GT/s | 8b/10b | 每 Lane 约 500 MB/s |
+| Gen3 | 8.0 GT/s | 128b/130b | 每 Lane 约 985 MB/s |
+| Gen4 | 16.0 GT/s | 128b/130b | 每 Lane 约 1.97 GB/s |
+| Gen5 | 32.0 GT/s | 128b/130b | 每 Lane 约 3.94 GB/s |
+| Gen6 | 64.0 GT/s | PAM4 + FLIT + FEC | 每 Lane 约 8 GB/s 级 |
+
+Linux 的速率枚举：
+
+```c
+enum pci_bus_speed {
+    PCIE_SPEED_2_5GT  = 0x14,
+    PCIE_SPEED_5_0GT  = 0x15,
+    PCIE_SPEED_8_0GT  = 0x16,
+    PCIE_SPEED_16_0GT = 0x17,
+    PCIE_SPEED_32_0GT = 0x18,
+    PCIE_SPEED_64_0GT = 0x19,
+};
+```
+
+见 [pci.h:314](file:///home/louis/code/linux/include/linux/pci.h#L314-L319)。
+当前速率/宽度可通过 sysfs 查看：
+
+```bash
+cat /sys/bus/pci/devices/0000:01:00.0/current_link_speed
+cat /sys/bus/pci/devices/0000:01:00.0/current_link_width
+cat /sys/bus/pci/devices/0000:01:00.0/max_link_speed
+```
+
+### 15.3 ASPM 与 L1 Substates
+
+ASPM（Active State Power Management）在链路空闲时进入低功耗：
+
+| 状态 | 说明 |
+| --- | --- |
+| L0s | 快速进入/退出，单向，延迟低 |
+| L1 | 双向，需链路两端协商，退出延迟较高 |
+| L1.1 / L1.2 | L1 子状态，进一步关闭部分电路，依赖 LTR/CLKREQ# |
+
+Linux 代码集中在 `drivers/pci/pcie/aspm.c`：
+
+- [pcie_aspm_init_link_state()](file:///home/louis/code/linux/drivers/pci/pcie/aspm.c#L1163)
+  在枚举后初始化链路 ASPM 状态；
+- [pci_disable_link_state()](file:///home/louis/code/linux/drivers/pci/pcie/aspm.c#L1496)
+  / [pci_enable_link_state()](file:///home/louis/code/linux/drivers/pci/pcie/aspm.c#L1547)
+  供驱动控制；
+- [pcie_aspm_enabled()](file:///home/louis/code/linux/drivers/pci/pcie/aspm.c#L1639)
+  查询是否启用；
+- [pci_configure_aspm_l1ss()](file:///home/louis/code/linux/drivers/pci/pcie/aspm.c#L70)
+  发现 L1SS 能力；
+- [pci_configure_ltr()](file:///home/louis/code/linux/drivers/pci/pcie/aspm.c#L1243)
+  配置 Latency Tolerance Reporting。
+
+启动参数：
+
+- `pcie_aspm=off`：关闭 ASPM；
+- `pcie_aspm=force`：强制启用；
+- `pcie_aspm.policy=performance|powersave|powersupersave`：策略选择。
+
+### 15.4 D-State 与 PME
+
+PCI 电源状态：
+
+| 状态 | 说明 |
+| --- | --- |
+| D0 | 全功能 |
+| D1/D2 | 可选低功耗，较少使用 |
+| D3hot | 软件可进入，配置空间仍可访问 |
+| D3cold | 断电，需平台/PME 唤醒 |
+
+Linux 接口：
+
+- [pci_set_power_state()](file:///home/louis/code/linux/drivers/pci/pci.c#L1604)：
+  设置 D-State，内部会处理 D3hot↔D0 的延迟和 PME；
+- [pci_prepare_to_sleep()](file:///home/louis/code/linux/drivers/pci/pci.c#L2672)
+  / [pci_back_from_sleep()](file:///home/louis/code/linux/drivers/pci/pci.c#L2699)：
+  系统睡眠前后调用；
+- [pci_enable_wake()](file:///home/louis/code/linux/drivers/pci/pci.c#L2572)：
+  使能/关闭 PME；
+- [pci_pme_active()](file:///home/louis/code/linux/drivers/pci/pci.c#L2435)：
+  直接操作 PME Enable；
+- [pci_target_state()](file:///home/louis/code/linux/drivers/pci/pci.c#L2612)：
+  根据唤醒能力选择目标 D-State。
+
+PME 消息由设备发往 RC，Root Port 通过 `PCI_EXP_RTSTA` 的
+`PME Requester ID`、`PME Status`、`PME Pending` 上报
+（[pci_regs.h:653](file:///home/louis/code/linux/include/uapi/linux/pci_regs.h#L653-L656)）。
+
+[![链路训练、ASPM 与电源状态](images/pcie-spec-04-link-power.svg)](images/pcie-spec-04-link-power.svg)
+
+### 15.5 链路/电源相关 sysfs 与参数
+
+| 接口 | 作用 |
+| --- | --- |
+| `/sys/.../current_link_speed` | 当前链路速率（只读） |
+| `/sys/.../current_link_width` | 当前链路宽度（只读） |
+| `/sys/.../max_link_speed` | 最大链路速率（只读） |
+| `/sys/.../power_state` | 当前 D-State（可写） |
+| `pcie_aspm=off/force` | 全局 ASPM 开关 |
+| `pcie_aspm.policy=...` | ASPM 策略 |
+| `pci=pcie_bus_safe` | 取路径最小 MPS，避免大包错误 |
+| `pci=noaer` | 关闭 AER 中断处理 |
+| `pci=ecrc=...` | ECRC 策略 |
+
+---
+
+## 十六、错误处理：AER、DPC 与恢复
+
+### 16.1 错误分类
+
+PCIe 错误分三类：
+
+| 类型 | 典型来源 | 处理方式 |
+| --- | --- | --- |
+| Correctable | Receiver Error、Bad TLP/DLLP、Replay Timer、Advisory Non-Fatal | 记录统计，通常不影响功能 |
+| Non-Fatal Uncorrectable | Completion Timeout、Completer Abort、Unexpected Completion、ECRC | 尝试恢复，可能通知驱动 |
+| Fatal Uncorrectable | Malformed TLP、Receiver Overflow、Surprise Down、ACS Violation | 链路/设备可能不可用，进入恢复或隔离 |
+
+AER Extended Capability 寄存器：
+
+| 偏移 | 寄存器 | 作用 |
+| --- | --- | --- |
+| 0x04 | Uncorrectable Error Status | 不可纠正错误状态 |
+| 0x08 | Uncorrectable Error Mask | 屏蔽 |
+| 0x0C | Uncorrectable Error Severity | 严重级别 |
+| 0x10 | Correctable Error Status | 可纠正错误状态 |
+| 0x14 | Correctable Error Mask | 屏蔽 |
+| 0x18 | Advanced Error Capabilities and Control | ECRC、First Error Pointer |
+| 0x1C~0x2B | Header Log | 出错 TLP 的 Header 快照 |
+| 0x2C~ | Root Error Command/Status/Source ID | Root Port 错误源 |
+
+状态位定义见 [pci_regs.h:772](file:///home/louis/code/linux/include/uapi/linux/pci_regs.h#L772-L816)，
+包括 `PCI_ERR_UNC_POISON_TLP`、`PCI_ERR_UNC_COMP_TIME`、`PCI_ERR_UNC_MALF_TLP`、
+`PCI_ERR_UNC_ECRC`、`PCI_ERR_UNC_ACSV` 等。
+
+### 16.2 AER 驱动路径
+
+```text
+设备/Root Port 检测到错误
+    │
+    ▼
+AER Capability 记录 Status / Header Log
+    │
+    ▼
+Root Port 产生 AER 中断
+    │
+    ▼
+aer_irq()                         drivers/pci/pcie/aer.c:1470
+    ├─ aer_isr_one_error()        读取错误类型和源
+    ├─ pci_aer_clear_status()     清状态
+    └─ pcie_do_recovery()         drivers/pci/pcie/err.c:210
+         ├─ error_detected()      通知驱动停止访问
+         ├─ mmio_enabled()        尝试恢复 MMIO
+         ├─ slot_reset()          复位设备/链路
+         ├─ reset_done()          复位完成
+         └─ resume()              恢复设备
+```
+
+关键接口：
+
+- [aer_probe()](file:///home/louis/code/linux/drivers/pci/pcie/aer.c#L1607)：
+  为 Root Port 注册 AER 服务；
+- [pci_aer_init()](file:///home/louis/code/linux/drivers/pci/pcie/aer.c#L385)：
+  发现并初始化 AER 能力；
+- [pci_aer_clear_status()](file:///home/louis/code/linux/drivers/pci/pcie/aer.c#L333)：
+  清错误状态；
+- [pcie_do_recovery()](file:///home/louis/code/linux/drivers/pci/pcie/err.c#L210)：
+  统一错误恢复状态机。
+
+驱动通过 `struct pci_error_handlers` 参与恢复
+（[pci.h:943](file:///home/louis/code/linux/include/linux/pci.h#L943-L960)）：
+
+```c
+struct pci_error_handlers {
+    pci_ers_result_t (*error_detected)(struct pci_dev *dev,
+                                       pci_channel_state_t state);
+    pci_ers_result_t (*mmio_enabled)(struct pci_dev *dev);
+    pci_ers_result_t (*slot_reset)(struct pci_dev *dev);
+    void (*reset_prepare)(struct pci_dev *dev);
+    void (*reset_done)(struct pci_dev *dev);
+    void (*cor_error_detected)(struct pci_dev *dev);
+    ...
+};
+```
+
+`pci_ers_result_t` 常见返回值：`PCI_ERS_RESULT_NEED_RESET`、
+`PCI_ERS_RESULT_DISCONNECT`、`PCI_ERS_RESULT_RECOVERED`、
+`PCI_ERS_RESULT_CAN_RECOVER`。
+
+### 16.3 DPC（Downstream Port Containment）
+
+DPC 是 Downstream Port 的硬件保护机制：
+
+- 检测到致命错误后自动**禁用链路**，阻止错误 TLP 继续传播；
+- 通过 DPC 中断通知软件；
+- 软件执行链路/设备复位，再重新枚举或恢复。
+
+Linux：
+
+- [dpc_probe()](file:///home/louis/code/linux/drivers/pci/pcie/dpc.c#L473)
+  注册 DPC 服务；
+- [dpc_irq()](file:///home/louis/code/linux/drivers/pci/pcie/dpc.c#L386)
+  处理 DPC 中断；
+- [dpc_process_error()](file:///home/louis/code/linux/drivers/pci/pcie/dpc.c#L264)
+  读取 DPC 状态并触发恢复；
+- 恢复仍走 `pcie_do_recovery()`。
+
+DPC 与 AER 的关系：AER 负责**错误报告**，DPC 负责**错误隔离**。两者可以同时
+启用；`pcie_ports=dpc-native` 可以让 Linux 使用原生 DPC 服务。
+
+### 16.4 ECRC
+
+ECRC（End-to-End CRC）在 TLP 末尾附加 32 位 CRC，覆盖 TLP 不可变字段：
+
+- AER Capability 的 `ECRC Generation Capable/Enable`、
+  `ECRC Check Capable/Enable` 控制；
+- `PCI_ERR_UNC_ECRC` 表示 ECRC 校验失败；
+- Linux 通过 `pci=ecrc=...` 策略设置
+  （[aer.c:227](file:///home/louis/code/linux/drivers/pci/pcie/aer.c#L227-L238)）；
+- [pcie_set_ecrc_checking()](file:///home/louis/code/linux/drivers/pci/pcie/aer.c#L207)
+  在设备初始化时按策略配置。
+
+### 16.5 错误恢复的边界
+
+- AER/DPC 只能恢复“可恢复”错误；Malformed TLP、Surprise Down 可能导致设备
+  永久离线；
+- 恢复完成后，设备可能需要重新初始化 BAR、MSI/MSI-X、DMA 和驱动状态；
+- 对 VF（SR-IOV 虚拟功能），恢复通常由 PF 驱动或 hypervisor 协调；
+- 生产环境建议同时启用 AER、DPC 和 firmware-first（如果平台支持），避免
+  错误风暴。
+
+[![AER/DPC 错误处理路径](images/pcie-spec-05-aer-dpc.svg)](images/pcie-spec-05-aer-dpc.svg)
+
+---
+
+## 十七、虚拟化与 IOMMU：SR-IOV、ACS、ATS/PASID/PRI、TPH
+
+### 17.1 SR-IOV
+
+SR-IOV 把一个物理功能（PF）虚拟成多个虚拟功能（VF）：
+
+```text
+            ┌─────────────────────────────┐
+            │  PF（Physical Function）    │
+            │  SR-IOV Extended Capability │
+            │  VF BAR / VF Offset / Stride│
+            └─────────────┬───────────────┘
+                          │
+        ┌─────────────────┼─────────────────┐
+        ▼                 ▼                 ▼
+     VF 0              VF 1              VF N-1
+  （独立 BDF、BAR、MSI-X、配置空间）
+```
+
+关键寄存器（[pci_regs.h:977](file:///home/louis/code/linux/include/uapi/linux/pci_regs.h#L977-L997)）：
+
+| 寄存器 | 作用 |
+| --- | --- |
+| `PCI_SRIOV_CAP` | VF Migration、Interrupt Message Number |
+| `PCI_SRIOV_CTRL` | VF Enable、MSE、ARI Capable |
+| `PCI_SRIOV_INITIAL_VF` | 初始 VF 数 |
+| `PCI_SRIOV_TOTAL_VF` | 总 VF 数 |
+| `PCI_SRIOV_NUM_VF` | 当前启用 VF 数 |
+| `PCI_SRIOV_VF_OFFSET` / `STRIDE` | VF BDF 计算 |
+| `PCI_SRIOV_VF_DID` | VF Device ID |
+| `PCI_SRIOV_BAR` | VF BAR（多个 VF 共享一份 BAR 模板） |
+
+Linux 代码：
+
+- [pci_iov_init()](file:///home/louis/code/linux/drivers/pci/iov.c#L994)
+  发现 SR-IOV 能力并保存 VF 信息；
+- [sriov_enable()](file:///home/louis/code/linux/drivers/pci/iov.c#L649)
+  启用指定数量的 VF；
+- [pci_iov_add_virtfn()](file:///home/louis/code/linux/drivers/pci/iov.c#L346)
+  为每个 VF 创建 `pci_dev`；
+- [pci_iov_bus_range()](file:///home/louis/code/linux/drivers/pci/iov.c#L1144)
+  预留 VF 所需总线号（枚举阶段已用到）。
+
+用户态通过 sysfs 控制：
+
+```bash
+echo 4 > /sys/bus/pci/devices/0000:01:00.0/sriov_numvfs
+cat /sys/bus/pci/devices/0000:01:00.0/sriov_numvfs
+```
+
+PF 驱动可以实现 `sriov_configure()` 回调，在启用 VF 前做资源准备。
+
+### 17.2 ACS（Access Control Services）
+
+ACS 用于阻止 PCIe 拓扑中的**非预期 P2P 通信**，是设备直通安全的基础：
+
+| ACS 能力位 | 作用 |
+| --- | --- |
+| `PCI_ACS_SV` | Source Validation |
+| `PCI_ACS_TB` | Translation Blocking |
+| `PCI_ACS_RR` | P2P Request Redirect |
+| `PCI_ACS_CR` | P2P Completion Redirect |
+| `PCI_ACS_UF` | Upstream Forwarding |
+| `PCI_ACS_EC` | P2P Egress Control |
+| `PCI_ACS_DT` | Direct Translated P2P |
+
+Linux：
+
+- [pci_acs_init()](file:///home/louis/code/linux/drivers/pci/pci.c#L3681)
+  读取 ACS 能力；
+- [pci_acs_enabled()](file:///home/louis/code/linux/drivers/pci/pci.c#L3584)
+  检查某设备是否满足 ACS 要求；
+- [pci_acs_path_enabled()](file:///home/louis/code/linux/drivers/pci/pci.c#L3657)
+  检查从上游到下游整条路径。
+
+VFIO 直通通常要求路径上的 ACS 满足隔离要求，否则需要调整 IOMMU 分组，或使用
+`pci=disable_acs_redir=` / `pci=config_acs=` 等参数（谨慎使用）。
+
+### 17.3 ATS、PASID 与 PRI
+
+这三项是 IOMMU/SVA（Shared Virtual Addressing）的基础：
+
+| 能力 | 作用 | Linux API |
+| --- | --- | --- |
+| ATS | 设备侧地址翻译缓存（ATC），设备发 Translation Request | [pci_enable_ats()](file:///home/louis/code/linux/drivers/pci/ats.c#L90) |
+| PASID | 一个设备/进程使用多个地址空间 | [pci_enable_pasid()](file:///home/louis/code/linux/drivers/pci/ats.c#L442) |
+| PRI | 设备缺页时向 IOMMU 发 Page Request | [pci_enable_pri()](file:///home/louis/code/linux/drivers/pci/ats.c#L277) |
+
+相关寄存器：
+
+- ATS：`PCI_ATS_CAP`、`PCI_ATS_CTRL`（Enable、STU）
+  （[pci_regs.h:942](file:///home/louis/code/linux/include/uapi/linux/pci_regs.h#L942-L948)）；
+- PASID：`PCI_PASID_CAP`、`PCI_PASID_CTRL`（Enable、Exec、Priv）
+  （[pci_regs.h:966](file:///home/louis/code/linux/include/uapi/linux/pci_regs.h#L966-L973)）；
+- PRI：`PCI_PRI_CTRL`、`PCI_PRI_STATUS`
+  （[pci_regs.h:953](file:///home/louis/code/linux/include/uapi/linux/pci_regs.h#L953-L960)）。
+
+典型流程：
+
+1. IOMMU 驱动为设备建立 PASID 表；
+2. 设备通过 ATS 缓存翻译结果；
+3. 缺页时通过 PRI 请求 IOMMU 建立映射；
+4. 完成后设备继续 DMA。
+
+SVA 让设备直接使用进程虚拟地址（如 GPU、加速器），避免 pin/unpin 和
+用户态/内核态地址转换。
+
+### 17.4 TPH（TLP Processing Hints）
+
+TPH 允许设备在 TLP 中携带 **Steering Tag**，提示 RC/缓存如何放置数据：
+
+- `PCI_TPH_CAP`：支持 No ST / Interrupt Vector / Device Specific 模式；
+- `PCI_TPH_CTRL`：选择 ST 模式；
+- MSI-X 表项的 Vector Control 中也有 Steering Tag 字段（bit31:16），
+  与 TPH 配合使用。
+
+Linux：
+
+- [pci_tph_init()](file:///home/louis/code/linux/drivers/pci/tph.c#L509)
+  发现 TPH 能力；
+- `pcie_enable_tph()` / `pcie_disable_tph()` 用于启用/关闭 TPH
+  （[tph.c:384](file:///home/louis/code/linux/drivers/pci/tph.c#L384-L438)）；
+- `pcie_tph_set_st_entry()` 写 ST Table
+  （[tph.c:296](file:///home/louis/code/linux/drivers/pci/tph.c#L296-L344)）；
+- MSI-X 的 Steering Tag 通过 `pci_msix_write_tph_tag()` 写入
+  （[msi.c:938](file:///home/louis/code/linux/drivers/pci/msi/msi.c#L938-L975)）。
+
+### 17.5 虚拟化路径总结
+
+```text
+Guest/用户态
+   │  VFIO / vfio-pci / iommufd
+   ▼
+IOMMU（SMMU / VT-d）
+   │  ATS/PASID/PRI 提供地址翻译与缺页
+   ▼
+PCIe 拓扑（ACS 保证隔离）
+   │
+   ▼
+PF / VF（SR-IOV）
+```
+
+- **VFIO 直通**：把 VF 的 BAR、MSI-X、配置空间映射给用户态；
+- **KVM**：通过 irqfd/IOMMU 把 VF 中断注入 guest；
+- **ACS**：保证 VF 之间、VF 与 PF 之间不能随意 P2P；
+- **ATS/PASID/PRI**：支持 SVA 和设备侧 TLB；
+- **TPH**：让设备 DMA 更贴近目标缓存/内存。
+
+[![SR-IOV、ACS 与 IOMMU 特性](images/pcie-spec-06-sriov-iommu.svg)](images/pcie-spec-06-sriov-iommu.svg)
+
+---
+
+## 十八、热插拔、资源分配、驱动 API 与调试
+
+### 18.1 PCIe 热插拔
+
+PCIe 热插拔由 Slot Capabilities/Status 和 pciehp 驱动实现：
+
+| Slot Capability | 含义 |
+| --- | --- |
+| `PCI_EXP_SLTCAP_ABP` | Attention Button Present |
+| `PCI_EXP_SLTCAP_PCP` | Power Controller Present |
+| `PCI_EXP_SLTCAP_MRLSP` | MRL Sensor Present |
+| `PCI_EXP_SLTCAP_AIP` | Attention Indicator Present |
+| `PCI_EXP_SLTCAP_PIP` | Power Indicator Present |
+| `PCI_EXP_SLTCAP_HPS` | Hot-Plug Surprise |
+| `PCI_EXP_SLTCAP_HPC` | Hot-Plug Capable |
+
+Slot Status：
+
+- `PCI_EXP_SLTSTA_ABP`：Attention Button Pressed；
+- `PCI_EXP_SLTSTA_PFD`：Power Fault Detected；
+- `PCI_EXP_SLTSTA_MRLSC`：MRL Sensor Changed；
+- `PCI_EXP_SLTSTA_PDC`：Presence Detect Changed；
+- `PCI_EXP_SLTSTA_DLLSC`：Data Link Layer State Changed。
+
+Linux pciehp：
+
+- [pciehp_probe()](file:///home/louis/code/linux/drivers/pci/hotplug/pciehp_core.c#L185)
+  为支持 HPC 的端口注册热插拔服务；
+- [pciehp_handle_presence_or_link_change()](file:///home/louis/code/linux/drivers/pci/hotplug/pciehp_ctrl.c#L233)
+  处理插入/拔出/链路变化；
+- [pciehp_check_link_status()](file:///home/louis/code/linux/drivers/pci/hotplug/pciehp_hpc.c#L293)
+  检查链路是否训练成功；
+- [pciehp_configure_device()](file:///home/louis/code/linux/drivers/pci/hotplug/pciehp_pci.c#L32)
+  为新设备枚举并绑定驱动。
+
+热插拔与枚举的关系：`pci_scan_bridge_extend()` 在枚举阶段会为热插拔桥
+预留额外总线号（见 §6.2），否则插入新设备时没有 Bus 号可用。
+
+### 18.2 资源分配完整流程
+
+原文档 §6.10 只讲了桥窗口寄存器；完整的资源分配流程是：
+
+```text
+pci_host_probe()
+├─ pci_scan_root_bus_bridge()          枚举，读 BAR 大小
+├─ pci_bus_claim_resources()           声明固件已分配资源
+├─ pci_assign_unassigned_root_bus_resources()
+│  ├─ pci_bus_size_bridges()           计算每个桥需要多少 I/O/MEM/PREF
+│  │  └─ __pci_bus_size_bridges()      递归统计下游资源
+│  ├─ pci_bus_assign_resources()       分配地址并写桥窗口
+│  │  ├─ __pci_bus_assign_resources()
+│  │  │  ├─ pbus_assign_resources_sorted()
+│  │  │  └─ pci_setup_bridge()         写 Base/Limit 寄存器
+│  │  └─ 递归子总线
+│  └─ pci_bus_distribute_available_resources()  处理热插拔桥预留
+└─ pci_bus_add_devices()               触发 probe
+```
+
+关键函数：
+
+- [pci_bus_size_bridges()](file:///home/louis/code/linux/drivers/pci/setup-bus.c#L1458)
+- [__pci_bus_size_bridges()](file:///home/louis/code/linux/drivers/pci/setup-bus.c#L1388)
+- [pci_bus_assign_resources()](file:///home/louis/code/linux/drivers/pci/setup-bus.c#L1550)
+- [__pci_bus_assign_resources()](file:///home/louis/code/linux/drivers/pci/setup-bus.c#L1540)
+- [pci_bus_distribute_available_resources()](file:///home/louis/code/linux/drivers/pci/setup-bus.c#L1965)
+- [pci_assign_unassigned_resources()](file:///home/louis/code/linux/drivers/pci/setup-bus.c#L2248)
+
+资源类型：
+
+| 标志 | 含义 |
+| --- | --- |
+| `IORESOURCE_IO` | I/O 空间 |
+| `IORESOURCE_MEM` | 内存空间 |
+| `IORESOURCE_PREFETCH` | 可预取内存 |
+| `IORESOURCE_MEM_64` | 64 位内存 |
+| `IORESOURCE_WINDOW` | 桥窗口 |
+| `IORESOURCE_SIZEALIGN` | 大小对齐 |
+
+分配失败时，Linux 会尝试 `realloc`（重新分配已有资源）或把设备标记为
+资源不足；热插拔桥还需要预留窗口，避免插入设备后无空间可用。
+
+### 18.3 驱动常用 API
+
+一个典型 PCI 驱动 probe 的顺序：
+
+```c
+static int my_probe(struct pci_dev *pdev, const struct pci_device_id *id)
+{
+    int ret;
+
+    ret = pcim_enable_device(pdev);              /* 启用设备，devres 管理 */
+    if (ret)
+        return ret;
+
+    ret = pcim_request_all_regions(pdev, "my-driver");
+    if (ret)
+        return ret;
+
+    pci_set_master(pdev);                        /* 使能 Bus Master */
+
+    void __iomem *base = pcim_iomap(pdev, 0, 0);
+    if (!base)
+        return -ENOMEM;
+
+    ret = dma_set_mask_and_coherent(&pdev->dev, DMA_BIT_MASK(64));
+    if (ret)
+        return ret;
+
+    ret = pci_alloc_irq_vectors(pdev, 1, 1, PCI_IRQ_MSIX | PCI_IRQ_MSI);
+    if (ret < 0)
+        return ret;
+
+    ret = request_irq(pci_irq_vector(pdev, 0), my_irq, 0, "my", pdev);
+    ...
+}
+```
+
+常用接口：
+
+| API | 作用 |
+| --- | --- |
+| [pci_enable_device()](file:///home/louis/code/linux/drivers/pci/pci.c#L2120) | 使能 I/O/MEM 解码、唤醒设备 |
+| [pci_request_regions()](file:///home/louis/code/linux/drivers/pci/pci.c#L3966) | 申请 BAR 资源 |
+| [pci_iomap()](file:///home/louis/code/linux/drivers/pci/iomap.c#L123) | 映射 BAR 到内核虚拟地址 |
+| [pci_set_master()](file:///home/louis/code/linux/drivers/pci/pci.c#L4172) | 使能 Bus Master |
+| [pci_save_state()](file:///home/louis/code/linux/drivers/pci/pci.c#L1747) / [pci_restore_state()](file:///home/louis/code/linux/drivers/pci/pci.c#L1826) | 保存/恢复配置空间 |
+| [pci_set_power_state()](file:///home/louis/code/linux/drivers/pci/pci.c#L1604) | 设置 D-State |
+| [pci_reset_function()](file:///home/louis/code/linux/drivers/pci/pci.c#L5208) | FLR/总线复位 |
+| `pci_alloc_irq_vectors()` | MSI/MSI-X 向量（见 [MSI 文档](pcie-msi.md)） |
+
+### 18.4 调试与常见问题
+
+常用命令：
+
+```bash
+lspci -t                       # 拓扑树
+lspci -vv -s 0000:01:00.0      # 配置空间、能力、链路状态
+setpci -s 0000:01:00.0 0x10.l  # 直接读写配置空间
+cat /proc/bus/pci/devices      # 设备列表
+ls /sys/bus/pci/devices/       # sysfs 设备
+dmesg | grep -i -E 'pcie|aer|dpc|link'
+```
+
+常见问题：
+
+| 现象 | 可能原因 |
+| --- | --- |
+| 设备不出现 | Link 未训练、PERST# 未释放、时钟/电源问题 |
+| BAR 分配失败 | 桥窗口不足、64 位窗口未配置、热插拔预留不够 |
+| 链路降速/降宽 | 信号完整性、Equalization 失败、Lane 损坏 |
+| AER 报 Correctable | 线缆/连接器、ECRC、重传，通常可恢复 |
+| AER 报 Fatal/DPC | 设备/链路严重错误，需复位或隔离 |
+| 热插拔无响应 | HPC 未使能、pciehp 未加载、总线号不足 |
+| MSI/MSI-X 不工作 | 见 [MSI/MSI-X 文档](pcie-msi.md) |
+| SR-IOV VF 无法启用 | PF 不支持、ARI/ACS/IOMMU 配置问题 |
+
+内核参数：
+
+- `pci=earlydump`、`pci=conf1/conf2`、`pci=noacpi`、`pci=nocrs`；
+- `pci=pcie_bus_safe`、`pci=pcie_bus_perf`；
+- `pci=noaer`、`pci=ecrc=...`；
+- `pcie_aspm=off/force`、`pcie_aspm.policy=...`；
+- `pcie_ports=native/dpc-native`；
+- `pciehp.pciehp_poll_mode=1`（无法使用热插拔中断时轮询）。
+
+[![热插拔与资源分配](images/pcie-spec-07-hotplug-resource.svg)](images/pcie-spec-07-hotplug-resource.svg)
+
+---
+
+## 十九、PCIe 代际演进与新特性
+
+### 19.1 代际与编码
+
+| 代际 | 速率 | 编码 | 关键变化 |
+| --- | --- | --- | --- |
+| PCIe 1.x | 2.5 GT/s | 8b/10b | 基础 PCIe |
+| PCIe 2.x | 5.0 GT/s | 8b/10b | 更高带宽 |
+| PCIe 3.0 | 8.0 GT/s | 128b/130b | 更高效编码、Equalization |
+| PCIe 4.0 | 16.0 GT/s | 128b/130b | 速率翻倍 |
+| PCIe 5.0 | 32.0 GT/s | 128b/130b | 速率翻倍、CXL 基础 |
+| PCIe 6.0 | 64.0 GT/s | PAM4 + FLIT + FEC | FLIT 模式、L0p、轻量级 FEC |
+| PCIe 7.0 | 128.0 GT/s | PAM4 + FLIT | 规划中/新规范 |
+
+Linux 已支持到 64 GT/s：
+
+- `PCIE_SPEED_64_0GT`（[pci.h:319](file:///home/louis/code/linux/include/linux/pci.h#L319)）；
+- `PCI_EXP_LNKSTA_CLS_64_0GB`（[pci_regs.h:584](file:///home/louis/code/linux/include/uapi/linux/pci_regs.h#L584)）。
+
+### 19.2 PCIe 6.0 的 FLIT 模式
+
+PCIe 6.0 用 **FLIT（Flow Control Unit）** 替代 TLP 级别的流控：
+
+- 固定大小 FLIT，包含多个 TLP/DLLP；
+- PAM4 信号，每符号 2 bit；
+- 轻量级 FEC + CRC，降低误码率；
+- L0p 允许部分 Lane 进入低功耗，同时保持链路活动；
+- 对软件基本透明，Linux 仍通过配置空间/MMIO 使用设备。
+
+### 19.3 安全与可管理性
+
+| 特性 | 作用 | Linux |
+| --- | --- | --- |
+| IDE | Link Integrity and Data Encryption，链路级加密 | `pci_ide_init()`，drivers/pci/ide.c |
+| DOE | Data Object Exchange，设备与管理软件交换数据 | `pci_doe_init()`，drivers/pci/doe.c |
+| SPDM | 安全协议与数据模型，常通过 DOE 传输 | 用户态/固件生态 |
+| TDISP/TEE | 设备可信执行环境 | 内核支持演进中 |
+| PTM | Precision Time Measurement，精确时间同步 | `pci_ptm_init()` / `pci_enable_ptm()` |
+| TPH | TLP 处理提示，配合 MSI-X Steering Tag | `pci_tph_init()` |
+
+### 19.4 与 CXL 的关系
+
+CXL 复用 PCIe 物理层（CXL.io 基于 PCIe），并在其上增加 CXL.cache/CXL.mem
+协议，用于 CPU 与加速器/内存扩展设备的一致性互连。对 Linux 来说：
+
+- CXL 设备仍然先作为 PCIe 设备枚举；
+- CXL 子系统在 PCIe 设备之上创建 CXL 端口/设备；
+- AER/DPC/热插拔等 PCIe 机制仍然适用；
+- CXL 内存设备通过 `cxl` 子系统注册到内存管理。
+
+### 19.5 规范阅读建议
+
+按“先会用、再看懂、最后调优”的顺序：
+
+1. **枚举与配置**：PCIe Base Spec 第 6 章（Configuration）、第 5 章（Power Management）；
+2. **事务与链路**：第 2 章（Transaction Layer）、第 3 章（Data Link Layer）、第 4 章（Physical Layer）；
+3. **错误与热插拔**：第 6 章相关小节 + AER/DPC/Hot-Plug ECN；
+4. **虚拟化**：SR-IOV、ATS/PASID/PRI、ACS 规范；
+5. **新特性**：PCIe 6.0/7.0、IDE、DOE、CXL。
+
+[![PCIe 代际演进](images/pcie-spec-08-generations.svg)](images/pcie-spec-08-generations.svg)
+

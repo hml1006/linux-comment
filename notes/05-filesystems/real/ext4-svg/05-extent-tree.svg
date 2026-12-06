@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1200 820" font-family="'Noto Sans CJK SC','Noto Sans CJK TC','Source Han Sans SC','Microsoft YaHei',sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#475569"/>
+    </marker>
+    <marker id="arrowRed" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#dc2626"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="820" fill="#ffffff"/>
+  <text x="600" y="36" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a">extent 树：查找、插入、分裂与增长</text>
+  <text x="600" y="60" text-anchor="middle" font-size="12" fill="#64748b">示例深度 1；查找逻辑块 7000（图中红色路径）</text>
+
+  <!-- 根节点 -->
+  <rect x="360" y="92" width="480" height="148" rx="8" fill="#f5f3ff" stroke="#7c3aed"/>
+  <text x="376" y="114" font-size="13" font-weight="bold" fill="#5b21b6">inode-&gt;i_block：根节点（depth = 1）</text>
+  <rect x="376" y="124" width="448" height="26" rx="3" fill="#ede9fe" stroke="#a78bfa"/>
+  <text x="386" y="142" font-size="10" fill="#6d28d9">header: magic=0xF30A · entries=2 · max=4 · depth=1 · generation</text>
+  <rect x="376" y="156" width="448" height="34" rx="3" fill="#ffffff" stroke="#c4b5fd"/>
+  <text x="386" y="178" font-size="10" fill="#5b21b6">idx[0]: ei_block = 0      → leaf @ 1000</text>
+  <rect x="376" y="194" width="448" height="34" rx="3" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+  <text x="386" y="216" font-size="10" font-weight="bold" fill="#991b1b">idx[1]: ei_block = 5000  → leaf @ 2000   ← 7000 落在这里</text>
+
+  <!-- 箭头 -->
+  <line x1="520" y1="240" x2="300" y2="316" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <line x1="760" y1="240" x2="880" y2="316" stroke="#dc2626" stroke-width="2" marker-end="url(#arrowRed)"/>
+
+  <!-- 左叶子 -->
+  <rect x="80" y="324" width="460" height="230" rx="8" fill="#eff6ff" stroke="#60a5fa"/>
+  <text x="96" y="346" font-size="13" font-weight="bold" fill="#1e40af">叶子块 1000（depth = 0）</text>
+  <rect x="96" y="356" width="428" height="26" rx="3" fill="#dbeafe" stroke="#93c5fd"/>
+  <text x="106" y="374" font-size="10" fill="#1d4ed8">header: entries=3 · max=340 · depth=0</text>
+
+  <rect x="96" y="390" width="428" height="38" rx="3" fill="#ffffff" stroke="#bfdbfe"/>
+  <text x="106" y="407" font-size="10" fill="#1e3a8a">extent[0]  lblk 0     len 1024   pblk 50000</text>
+  <text x="106" y="422" font-size="9" fill="#3b82f6">覆盖逻辑块 [0, 1023]</text>
+
+  <rect x="96" y="434" width="428" height="38" rx="3" fill="#ffffff" stroke="#bfdbfe"/>
+  <text x="106" y="451" font-size="10" fill="#1e3a8a">extent[1]  lblk 1024  len 512    pblk 51024</text>
+  <text x="106" y="466" font-size="9" fill="#3b82f6">物理连续：51024 = 50000 + 1024</text>
+
+  <rect x="96" y="478" width="428" height="38" rx="3" fill="#ffffff" stroke="#bfdbfe"/>
+  <text x="106" y="495" font-size="10" fill="#1e3a8a">extent[2]  lblk 2000  len 3000   pblk 60000</text>
+  <text x="106" y="510" font-size="9" fill="#3b82f6">覆盖到 4999，之后是空洞</text>
+
+  <!-- 右叶子 -->
+  <rect x="660" y="324" width="460" height="230" rx="8" fill="#fef2f2" stroke="#f87171"/>
+  <text x="676" y="346" font-size="13" font-weight="bold" fill="#991b1b">叶子块 2000（depth = 0）</text>
+  <rect x="676" y="356" width="428" height="26" rx="3" fill="#fee2e2" stroke="#fca5a5"/>
+  <text x="686" y="374" font-size="10" fill="#b91c1c">header: entries=3 · max=340 · depth=0</text>
+
+  <rect x="676" y="390" width="428" height="38" rx="3" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+  <text x="686" y="407" font-size="10" font-weight="bold" fill="#991b1b">extent[0]  lblk 5000  len 2048   pblk 80000</text>
+  <text x="686" y="422" font-size="9" fill="#dc2626">命中 7000 → pblk = 80000 + (7000 - 5000) = 82000</text>
+
+  <rect x="676" y="434" width="428" height="38" rx="3" fill="#ffffff" stroke="#fca5a5"/>
+  <text x="686" y="451" font-size="10" fill="#7f1d1d">extent[1]  lblk 7048  len 256    pblk 82048</text>
+  <text x="686" y="466" font-size="9" fill="#ef4444">紧接上一 extent，物理也连续</text>
+
+  <rect x="676" y="478" width="428" height="38" rx="3" fill="#ffffff" stroke="#fca5a5"/>
+  <text x="686" y="495" font-size="10" fill="#7f1d1d">extent[2]  lblk 9000  len 1000   pblk 90000</text>
+  <text x="686" y="510" font-size="9" fill="#ef4444">中间 [7304, 8999] 为空洞</text>
+
+  <!-- 查找结果 -->
+  <rect x="80" y="580" width="1040" height="54" rx="8" fill="#fffbeb" stroke="#fbbf24"/>
+  <text x="96" y="602" font-size="12" font-weight="bold" fill="#92400e">查找步骤（ext4_find_extent → 二分）：</text>
+  <text x="96" y="622" font-size="11" fill="#78350f">① 根节点按 ei_block 二分，选择最后一个 ei_block ≤ 7000 的索引 → idx[1]；② 读叶子块 2000；③ 叶子内二分找到 extent[0]；④ 返回 pblk 82000，长度受 extent 剩余长度限制。</text>
+
+  <!-- 容量与增长 -->
+  <rect x="80" y="654" width="500" height="146" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="96" y="678" font-size="13" font-weight="bold" fill="#0f172a">容量</text>
+  <text x="96" y="700" font-size="11" fill="#334155">根节点（inode 内）：4 个 extent</text>
+  <text x="96" y="721" font-size="11" fill="#334155">非根块（4 KiB）：(4096 - 12 - 4) / 12 = 340 个</text>
+  <text x="96" y="742" font-size="11" fill="#334155">最大深度：EXT4_MAX_EXTENT_DEPTH = 5</text>
+  <text x="96" y="763" font-size="11" fill="#334155">逻辑块号 32 位：0xFFFFFFFE → 4K 块约 16 TiB</text>
+  <text x="96" y="784" font-size="10" fill="#64748b">每个非根节点末尾有 4 B 的 ext4_extent_tail 校验和</text>
+
+  <rect x="600" y="654" width="520" height="146" rx="8" fill="#fff7ed" stroke="#fdba74"/>
+  <text x="616" y="678" font-size="13" font-weight="bold" fill="#9a3412">插入时空间不足怎么办</text>
+  <text x="616" y="700" font-size="11" fill="#7c2d12">① 尝试与左右相邻 extent 合并（逻辑、物理都连续）</text>
+  <text x="616" y="721" font-size="11" fill="#7c2d12">② 叶子有空间：直接插入并 memmove 后续条目</text>
+  <text x="616" y="742" font-size="11" fill="#7c2d12">③ 叶子满：ext4_ext_create_new_leaf() → ext4_ext_split()</text>
+  <text x="616" y="763" font-size="11" fill="#7c2d12">④ 索引也满：向上找空索引；根满则 ext4_ext_grow_indepth()</text>
+  <text x="616" y="784" font-size="10" fill="#c2410c">分裂/增长都在日志事务内完成，元数据块通过 jbd2 保证一致性</text>
+</svg>

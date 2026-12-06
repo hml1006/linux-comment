@@ -1,0 +1,187 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1200 760" font-family="'Noto Sans CJK SC','Noto Sans CJK TC','Source Han Sans SC','Microsoft YaHei',sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="760" fill="#ffffff"/>
+  <text x="600" y="36" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a">inode 的 60 字节 i_block：两种完全不同的解释</text>
+  <text x="600" y="60" text-anchor="middle" font-size="12" fill="#64748b">传统 block map 与 extent 树共用同一块空间，由 inode 标志 EXT4_EXTENTS_FL 决定</text>
+
+  <!-- 左侧 inode -->
+  <rect x="50" y="88" width="330" height="620" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="66" y="114" font-size="14" font-weight="bold" fill="#0f172a">磁盘 inode（基础 128 B）</text>
+  <text x="66" y="134" font-size="10" fill="#64748b">默认 inode_size = 256 B，多出的 128 B 为扩展字段</text>
+
+  <rect x="62" y="146" width="306" height="24" rx="3" fill="#e2e8f0" stroke="#94a3b8"/>
+  <text x="70" y="163" font-size="10" fill="#334155">i_mode (2) · i_uid (2)</text>
+  <rect x="62" y="174" width="306" height="24" rx="3" fill="#e2e8f0" stroke="#94a3b8"/>
+  <text x="70" y="191" font-size="10" fill="#334155">i_size_lo (4)</text>
+  <rect x="62" y="202" width="306" height="42" rx="3" fill="#e2e8f0" stroke="#94a3b8"/>
+  <text x="70" y="219" font-size="10" fill="#334155">i_atime / i_ctime / i_mtime (12)</text>
+  <text x="70" y="235" font-size="9" fill="#64748b">秒级时间；纳秒在 extra 字段</text>
+  <rect x="62" y="248" width="306" height="24" rx="3" fill="#e2e8f0" stroke="#94a3b8"/>
+  <text x="70" y="265" font-size="10" fill="#334155">i_gid (2) · i_links_count (2)</text>
+  <rect x="62" y="276" width="306" height="24" rx="3" fill="#e2e8f0" stroke="#94a3b8"/>
+  <text x="70" y="293" font-size="10" fill="#334155">i_blocks_lo (4) · i_flags (4)</text>
+
+  <rect x="62" y="304" width="306" height="116" rx="5" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="70" y="322" font-size="12" font-weight="bold" fill="#92400e">i_block[15] — 60 字节</text>
+  <text x="70" y="340" font-size="9" fill="#b45309">15 个 __le32；下面的两种解释共用它</text>
+  <g font-size="8" text-anchor="middle">
+    <rect x="70" y="352" width="19" height="24" fill="#fff7ed" stroke="#f59e0b"/>
+    <text x="79.5" y="368" fill="#92400e">0</text>
+    <rect x="90" y="352" width="19" height="24" fill="#fff7ed" stroke="#f59e0b"/>
+    <text x="99.5" y="368" fill="#92400e">1</text>
+    <rect x="110" y="352" width="19" height="24" fill="#fff7ed" stroke="#f59e0b"/>
+    <text x="119.5" y="368" fill="#92400e">2</text>
+    <rect x="130" y="352" width="19" height="24" fill="#fff7ed" stroke="#f59e0b"/>
+    <text x="139.5" y="368" fill="#92400e">3</text>
+    <rect x="150" y="352" width="19" height="24" fill="#fff7ed" stroke="#f59e0b"/>
+    <text x="159.5" y="368" fill="#92400e">4</text>
+    <rect x="170" y="352" width="19" height="24" fill="#fff7ed" stroke="#f59e0b"/>
+    <text x="179.5" y="368" fill="#92400e">5</text>
+    <rect x="190" y="352" width="19" height="24" fill="#fff7ed" stroke="#f59e0b"/>
+    <text x="199.5" y="368" fill="#92400e">6</text>
+    <rect x="210" y="352" width="19" height="24" fill="#fff7ed" stroke="#f59e0b"/>
+    <text x="219.5" y="368" fill="#92400e">7</text>
+    <rect x="230" y="352" width="19" height="24" fill="#fff7ed" stroke="#f59e0b"/>
+    <text x="239.5" y="368" fill="#92400e">8</text>
+    <rect x="250" y="352" width="19" height="24" fill="#fff7ed" stroke="#f59e0b"/>
+    <text x="259.5" y="368" fill="#92400e">9</text>
+    <rect x="270" y="352" width="19" height="24" fill="#fff7ed" stroke="#f59e0b"/>
+    <text x="279.5" y="368" fill="#92400e">10</text>
+    <rect x="290" y="352" width="19" height="24" fill="#fff7ed" stroke="#f59e0b"/>
+    <text x="299.5" y="368" fill="#92400e">11</text>
+    <rect x="310" y="352" width="19" height="24" fill="#ffedd5" stroke="#ea580c"/>
+    <text x="319.5" y="368" fill="#9a3412">12</text>
+    <rect x="330" y="352" width="19" height="24" fill="#ffedd5" stroke="#ea580c"/>
+    <text x="339.5" y="368" fill="#9a3412">13</text>
+    <rect x="350" y="352" width="10" height="24" fill="#ffedd5" stroke="#ea580c"/>
+    <text x="355" y="368" fill="#9a3412">14</text>
+  </g>
+  <text x="70" y="398" font-size="9" fill="#b45309">0–11：直接/间接指针（旧格式） 或 extent 树根（新格式）</text>
+
+  <rect x="62" y="430" width="306" height="24" rx="3" fill="#e2e8f0" stroke="#94a3b8"/>
+  <text x="70" y="447" font-size="10" fill="#334155">i_generation (4) · i_file_acl_lo (4)</text>
+  <rect x="62" y="458" width="306" height="24" rx="3" fill="#e2e8f0" stroke="#94a3b8"/>
+  <text x="70" y="475" font-size="10" fill="#334155">i_size_high (4) · i_obso_faddr (4)</text>
+  <rect x="62" y="486" width="306" height="24" rx="3" fill="#e2e8f0" stroke="#94a3b8"/>
+  <text x="70" y="503" font-size="10" fill="#334155">osd2：blocks_high / acl_high / uid_high / gid_high / csum_lo</text>
+  <rect x="62" y="514" width="306" height="24" rx="3" fill="#e2e8f0" stroke="#94a3b8"/>
+  <text x="70" y="531" font-size="10" fill="#334155">i_extra_isize (2) · i_checksum_hi (2)</text>
+  <rect x="62" y="542" width="306" height="42" rx="3" fill="#e2e8f0" stroke="#94a3b8"/>
+  <text x="70" y="559" font-size="10" fill="#334155">ctime_extra / mtime_extra / atime_extra (12)</text>
+  <text x="70" y="575" font-size="9" fill="#64748b">nsec &lt;&lt; 2 | epoch</text>
+  <rect x="62" y="588" width="306" height="48" rx="3" fill="#e2e8f0" stroke="#94a3b8"/>
+  <text x="70" y="605" font-size="10" fill="#334155">i_crtime / crtime_extra (8)</text>
+  <text x="70" y="621" font-size="10" fill="#334155">i_version_hi (4) · i_projid (4)</text>
+
+  <text x="66" y="662" font-size="10" fill="#64748b">inode 校验和：crc32c(uuid + ino + generation + inode)</text>
+  <text x="66" y="680" font-size="10" fill="#64748b">标志位：EXTENTS(0x80000)、INLINE_DATA、ENCRYPT…</text>
+
+  <!-- 右上：传统 -->
+  <text x="410" y="104" font-size="15" font-weight="bold" fill="#0f172a">解释 A：传统 block map（未置 EXTENTS_FL）</text>
+  <g font-size="9" text-anchor="middle">
+    <rect x="410" y="120" width="40" height="40" rx="3" fill="#dcfce7" stroke="#16a34a"/>
+    <text x="430" y="145" fill="#166534">0</text>
+    <rect x="455" y="120" width="40" height="40" rx="3" fill="#dcfce7" stroke="#16a34a"/>
+    <text x="475" y="145" fill="#166534">1</text>
+    <rect x="500" y="120" width="40" height="40" rx="3" fill="#dcfce7" stroke="#16a34a"/>
+    <text x="520" y="145" fill="#166534">2</text>
+    <text x="552" y="146" font-size="14" fill="#64748b">…</text>
+    <rect x="570" y="120" width="40" height="40" rx="3" fill="#dcfce7" stroke="#16a34a"/>
+    <text x="590" y="145" fill="#166534">11</text>
+    <rect x="625" y="120" width="40" height="40" rx="3" fill="#fef3c7" stroke="#d97706"/>
+    <text x="645" y="145" fill="#92400e">12</text>
+    <rect x="680" y="120" width="40" height="40" rx="3" fill="#ffedd5" stroke="#ea580c"/>
+    <text x="700" y="145" fill="#9a3412">13</text>
+    <rect x="735" y="120" width="40" height="40" rx="3" fill="#fee2e2" stroke="#dc2626"/>
+    <text x="755" y="145" fill="#991b1b">14</text>
+  </g>
+  <text x="410" y="180" font-size="10" fill="#166534">0–11：12 个直接块指针；12–14：间接索引</text>
+
+  <line x1="645" y1="162" x2="645" y2="206" stroke="#d97706" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="700" y1="162" x2="700" y2="206" stroke="#ea580c" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="755" y1="162" x2="755" y2="206" stroke="#dc2626" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="410" y="212" width="220" height="52" rx="5" fill="#fffbeb" stroke="#fbbf24"/>
+  <text x="420" y="232" font-size="11" fill="#92400e">单间接块：256 个指针</text>
+  <text x="420" y="250" font-size="10" fill="#b45309">→ 256 个数据块</text>
+  <rect x="645" y="212" width="220" height="52" rx="5" fill="#fff7ed" stroke="#fb923c"/>
+  <text x="655" y="232" font-size="11" fill="#9a3412">双重间接：256² 个指针</text>
+  <text x="655" y="250" font-size="10" fill="#c2410c">→ 65 536 个数据块</text>
+  <rect x="880" y="212" width="220" height="52" rx="5" fill="#fef2f2" stroke="#f87171"/>
+  <text x="890" y="232" font-size="11" fill="#991b1b">三重间接：256³ 个指针</text>
+  <text x="890" y="250" font-size="10" fill="#b91c1c">→ 16 777 216 个数据块</text>
+
+  <rect x="410" y="282" width="690" height="54" rx="6" fill="#f0fdf4" stroke="#86efac"/>
+  <text x="424" y="302" font-size="11" fill="#166534">寻址能力（4 KiB 块）：(12 + 256 + 256² + 256³) × 4 KiB ≈ 64 GiB</text>
+  <text x="424" y="322" font-size="10" fill="#15803d">每读一个数据块，最坏要读 1 + 2 + 3 层间接块；这是 ext4 用 extent 取代它的核心原因。</text>
+
+  <!-- 右下：extent -->
+  <text x="410" y="378" font-size="15" font-weight="bold" fill="#0f172a">解释 B：extent 树根（置 EXTENTS_FL）</text>
+
+  <g font-size="9" text-anchor="middle">
+    <rect x="410" y="394" width="144" height="54" fill="#ede9fe" stroke="#7c3aed"/>
+    <text x="482" y="414" font-size="11" font-weight="bold" fill="#5b21b6">header</text>
+    <text x="482" y="432" fill="#6d28d9">12 B</text>
+    <rect x="554" y="394" width="144" height="54" fill="#dbeafe" stroke="#2563eb"/>
+    <text x="626" y="414" font-size="11" font-weight="bold" fill="#1e40af">extent[0]</text>
+    <text x="626" y="432" fill="#2563eb">12 B</text>
+    <rect x="698" y="394" width="144" height="54" fill="#dbeafe" stroke="#2563eb"/>
+    <text x="770" y="414" font-size="11" font-weight="bold" fill="#1e40af">extent[1]</text>
+    <text x="770" y="432" fill="#2563eb">12 B</text>
+    <rect x="842" y="394" width="144" height="54" fill="#dbeafe" stroke="#2563eb"/>
+    <text x="914" y="414" font-size="11" font-weight="bold" fill="#1e40af">extent[2]</text>
+    <text x="914" y="432" fill="#2563eb">12 B</text>
+    <rect x="986" y="394" width="144" height="54" fill="#dbeafe" stroke="#2563eb"/>
+    <text x="1058" y="414" font-size="11" font-weight="bold" fill="#1e40af">extent[3]</text>
+    <text x="1058" y="432" fill="#2563eb">12 B</text>
+  </g>
+  <text x="410" y="468" font-size="10" fill="#64748b">60 B = 12 B 头 + 4 × 12 B extent；根节点最多 4 个 extent（深度 0）</text>
+
+  <text x="410" y="500" font-size="12" font-weight="bold" fill="#5b21b6">ext4_extent_header（12 B）</text>
+  <g font-size="9" text-anchor="middle">
+    <rect x="410" y="510" width="48" height="40" fill="#f5f3ff" stroke="#a78bfa"/>
+    <text x="434" y="527" fill="#5b21b6">magic</text>
+    <text x="434" y="542" fill="#7c3aed">0xF30A</text>
+    <rect x="458" y="510" width="48" height="40" fill="#f5f3ff" stroke="#a78bfa"/>
+    <text x="482" y="527" fill="#5b21b6">entries</text>
+    <text x="482" y="542" fill="#7c3aed">4</text>
+    <rect x="506" y="510" width="48" height="40" fill="#f5f3ff" stroke="#a78bfa"/>
+    <text x="530" y="527" fill="#5b21b6">max</text>
+    <text x="530" y="542" fill="#7c3aed">4</text>
+    <rect x="554" y="510" width="48" height="40" fill="#f5f3ff" stroke="#a78bfa"/>
+    <text x="578" y="527" fill="#5b21b6">depth</text>
+    <text x="578" y="542" fill="#7c3aed">0</text>
+    <rect x="602" y="510" width="96" height="40" fill="#f5f3ff" stroke="#a78bfa"/>
+    <text x="650" y="527" fill="#5b21b6">generation</text>
+    <text x="650" y="542" fill="#7c3aed">4 B</text>
+  </g>
+
+  <text x="720" y="500" font-size="12" font-weight="bold" fill="#1e40af">ext4_extent（12 B）</text>
+  <g font-size="9" text-anchor="middle">
+    <rect x="720" y="510" width="96" height="40" fill="#eff6ff" stroke="#60a5fa"/>
+    <text x="768" y="527" fill="#1e40af">ee_block</text>
+    <text x="768" y="542" fill="#2563eb">逻辑起始块</text>
+    <rect x="816" y="510" width="60" height="40" fill="#eff6ff" stroke="#60a5fa"/>
+    <text x="846" y="527" fill="#1e40af">ee_len</text>
+    <text x="846" y="542" fill="#2563eb">块数</text>
+    <rect x="876" y="510" width="60" height="40" fill="#eff6ff" stroke="#60a5fa"/>
+    <text x="906" y="527" fill="#1e40af">start_hi</text>
+    <text x="906" y="542" fill="#2563eb">高 16 位</text>
+    <rect x="936" y="510" width="96" height="40" fill="#eff6ff" stroke="#60a5fa"/>
+    <text x="984" y="527" fill="#1e40af">ee_start_lo</text>
+    <text x="984" y="542" fill="#2563eb">低 32 位</text>
+  </g>
+
+  <rect x="410" y="570" width="690" height="130" rx="6" fill="#fffbeb" stroke="#fcd34d"/>
+  <text x="424" y="592" font-size="11" font-weight="bold" fill="#92400e">关键规则</text>
+  <text x="424" y="612" font-size="10" fill="#78350f">• ee_len ≤ 32768 已初始化；ee_len &gt; 32768 表示 unwritten，实际长度 = ee_len - 32768。</text>
+  <text x="424" y="632" font-size="10" fill="#78350f">• 已初始化 extent 最大 32768 块；unwritten 最大 32767 块（0 长度非法）。</text>
+  <text x="424" y="652" font-size="10" fill="#78350f">• 4 KiB 块的非根节点：header 12 B + 340 × 12 B + tail 4 B = 4096 B。</text>
+  <text x="424" y="672" font-size="10" fill="#78350f">• 树最大深度 EXT4_MAX_EXTENT_DEPTH = 5；文件逻辑块上限 0xFFFFFFFE，4K 块约 16 TiB。</text>
+  <text x="424" y="692" font-size="10" fill="#92400e">• 深度 0 时根直接是 4 个 extent；空间不足时 ext4_ext_grow_indepth() 把根搬到新块。</text>
+</svg>

@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1200 820" font-family="'Noto Sans CJK SC','Source Han Sans SC','Microsoft YaHei',sans-serif">
+  <defs>
+    <marker id="a-gray" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="820" fill="#ffffff"/>
+  <text x="600" y="36" text-anchor="middle" font-size="23" font-weight="bold" fill="#0f172a">TLP 格式与三种路由方式</text>
+  <text x="600" y="62" text-anchor="middle" font-size="12.5" fill="#64748b">TLP = Header + 可选 Data + 可选 ECRC；路由由地址、BDF 或 TLP 类型决定</text>
+
+  <!-- header -->
+  <rect x="30" y="92" width="1140" height="300" rx="14" fill="#eff6ff" stroke="#93c5fd"/>
+  <rect x="30" y="92" width="1140" height="42" rx="12" fill="#2563eb"/>
+  <text x="600" y="119" text-anchor="middle" font-size="16" font-weight="bold" fill="#ffffff">TLP Header：3DW / 4DW 通用字段</text>
+
+  <text x="60" y="160" font-size="11.5" font-weight="bold" fill="#1e40af">3DW Header（12 字节，32 位地址或 ID 路由）</text>
+  <rect x="60" y="170" width="140" height="52" rx="4" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="130" y="193" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#1e3a8a">Fmt / Type</text>
+  <text x="130" y="210" text-anchor="middle" font-size="9.8" fill="#475569">格式 + 事务类型</text>
+  <rect x="204" y="170" width="80" height="52" rx="4" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="244" y="193" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#1e3a8a">TC</text>
+  <text x="244" y="210" text-anchor="middle" font-size="9.8" fill="#475569">Traffic Class</text>
+  <rect x="288" y="170" width="80" height="52" rx="4" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="328" y="193" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#1e3a8a">Attr</text>
+  <text x="328" y="210" text-anchor="middle" font-size="9.8" fill="#475569">RO / NS / IDO</text>
+  <rect x="372" y="170" width="90" height="52" rx="4" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="417" y="193" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#1e3a8a">Length</text>
+  <text x="417" y="210" text-anchor="middle" font-size="9.8" fill="#475569">数据长度 DW</text>
+  <rect x="466" y="170" width="160" height="52" rx="4" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="546" y="193" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#1e3a8a">Requester ID</text>
+  <text x="546" y="210" text-anchor="middle" font-size="9.8" fill="#475569">发起者 BDF</text>
+  <rect x="630" y="170" width="80" height="52" rx="4" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="670" y="193" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#1e3a8a">Tag</text>
+  <text x="670" y="210" text-anchor="middle" font-size="9.8" fill="#475569">请求标签</text>
+  <rect x="714" y="170" width="120" height="52" rx="4" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="774" y="193" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#1e3a8a">Last/First BE</text>
+  <text x="774" y="210" text-anchor="middle" font-size="9.8" fill="#475569">字节使能</text>
+  <rect x="838" y="170" width="300" height="52" rx="4" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="988" y="193" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#1e3a8a">Address [31:2]</text>
+  <text x="988" y="210" text-anchor="middle" font-size="9.8" fill="#475569">32 位地址（内存/IO）</text>
+
+  <text x="60" y="252" font-size="11.5" font-weight="bold" fill="#1e40af">4DW Header（16 字节，64 位地址）</text>
+  <rect x="60" y="262" width="1078" height="46" rx="4" fill="#dbeafe" stroke="#60a5fa"/>
+  <text x="600" y="290" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e3a8a">Address [63:32]　（仅 4DW Header；3DW 时为 Data Payload 起始）</text>
+
+  <rect x="60" y="320" width="1078" height="52" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-dasharray="4 3"/>
+  <text x="74" y="341" font-size="10.8" fill="#1e3a8a">3DW / 4DW 只描述 Header；TLP 后面还可以跟 Data Payload（受 MPS 限制）和可选的 ECRC。</text>
+  <text x="74" y="360" font-size="10.8" fill="#1e3a8a">Posted：MWr / Msg；Non-Posted：MRd / IORd / IOWr / CfgRd / CfgWr / AtomicOp，需要 Completion。</text>
+
+  <!-- routing -->
+  <rect x="30" y="420" width="1140" height="370" rx="14" fill="#f5f3ff" stroke="#c4b5fd"/>
+  <rect x="30" y="420" width="1140" height="42" rx="12" fill="#7c3aed"/>
+  <text x="600" y="447" text-anchor="middle" font-size="16" font-weight="bold" fill="#ffffff">三种路由：地址、ID、隐式</text>
+
+  <rect x="60" y="486" width="340" height="250" rx="10" fill="#ffffff" stroke="#c4b5fd"/>
+  <text x="230" y="512" text-anchor="middle" font-size="13" font-weight="bold" fill="#5b21b6">地址路由</text>
+  <text x="230" y="534" text-anchor="middle" font-size="10.3" fill="#6d28d9">MRd / MWr / IORd / IOWr</text>
+  <rect x="82" y="552" width="296" height="52" rx="6" fill="#f5f3ff" stroke="#a78bfa"/>
+  <text x="230" y="573" text-anchor="middle" font-size="10.5" fill="#5b21b6">TLP 地址落在哪个桥窗口？</text>
+  <text x="230" y="591" text-anchor="middle" font-size="10.3" fill="#475569">Memory Base/Limit、Prefetch Base/Limit</text>
+  <rect x="82" y="618" width="296" height="42" rx="6" fill="#f5f3ff" stroke="#a78bfa"/>
+  <text x="230" y="644" text-anchor="middle" font-size="10.3" fill="#5b21b6">匹配 → 向 Downstream 转发</text>
+  <text x="82" y="686" font-size="10" fill="#64748b">Linux：BAR + pci_bus_assign_resources()</text>
+  <text x="82" y="704" font-size="10" fill="#64748b">写桥窗口，决定地址路由结果</text>
+
+  <rect x="430" y="486" width="340" height="250" rx="10" fill="#ffffff" stroke="#c4b5fd"/>
+  <text x="600" y="512" text-anchor="middle" font-size="13" font-weight="bold" fill="#5b21b6">ID 路由</text>
+  <text x="600" y="534" text-anchor="middle" font-size="10.3" fill="#6d28d9">CfgRd / CfgWr / Completion</text>
+  <rect x="452" y="552" width="296" height="52" rx="6" fill="#f5f3ff" stroke="#a78bfa"/>
+  <text x="600" y="573" text-anchor="middle" font-size="10.5" fill="#5b21b6">Bus / Device / Function</text>
+  <text x="600" y="591" text-anchor="middle" font-size="10.3" fill="#475569">配置请求按 BDF 选目标；ARI 扩展到 8 位 Fn</text>
+  <rect x="452" y="618" width="296" height="42" rx="6" fill="#f5f3ff" stroke="#a78bfa"/>
+  <text x="600" y="644" text-anchor="middle" font-size="10.3" fill="#5b21b6">Completion 按 Requester ID + Tag 返回</text>
+  <text x="452" y="686" font-size="10" fill="#64748b">Linux：pci_ops、pci_find_capability()</text>
+  <text x="452" y="704" font-size="10" fill="#64748b">pci_for_each_dma_alias() 修正 Requester ID</text>
+
+  <rect x="800" y="486" width="340" height="250" rx="10" fill="#ffffff" stroke="#c4b5fd"/>
+  <text x="970" y="512" text-anchor="middle" font-size="13" font-weight="bold" fill="#5b21b6">隐式路由</text>
+  <text x="970" y="534" text-anchor="middle" font-size="10.3" fill="#6d28d9">Msg / MsgD（PME、错误、热插拔）</text>
+  <rect x="822" y="552" width="296" height="52" rx="6" fill="#f5f3ff" stroke="#a78bfa"/>
+  <text x="970" y="573" text-anchor="middle" font-size="10.5" fill="#5b21b6">没有地址，接收者由 TLP 类型决定</text>
+  <text x="970" y="591" text-anchor="middle" font-size="10.3" fill="#475569">例如 PME → Root Complex</text>
+  <rect x="822" y="618" width="296" height="42" rx="6" fill="#f5f3ff" stroke="#a78bfa"/>
+  <text x="970" y="644" text-anchor="middle" font-size="10.3" fill="#5b21b6">AER 错误 Message → Root Port</text>
+  <text x="822" y="686" font-size="10" fill="#64748b">Linux：AER/PME/热插拔服务驱动</text>
+  <text x="822" y="704" font-size="10" fill="#64748b">通过 Root Status / Slot Status 读取</text>
+
+  <rect x="60" y="752" width="1078" height="28" rx="8" fill="#0f172a"/>
+  <text x="600" y="771" text-anchor="middle" font-size="10.8" fill="#e2e8f0">Switch/桥按“桥窗口（地址）或总线号（ID）”转发；Completion 沿 Requester ID 原路返回</text>
+</svg>
